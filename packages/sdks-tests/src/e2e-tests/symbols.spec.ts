@@ -106,7 +106,15 @@ test.describe('Symbols', () => {
     test('after hydration / client render', async ({ page, sdk }) => {
       test.skip(sdk !== 'angular');
 
+      // The impression is tracked from the client once the content has mounted,
+      // so after it the page is hydrated (or client rendered), not just the
+      // server output that `testSymbols` already passes on.
+      const impressionTracked = page.waitForRequest(
+        req => req.url().includes('cdn.builder.io/api/v1/track') && req.method() === 'POST',
+        { timeout: 10000 }
+      );
       await page.goto('/symbols');
+      await impressionTracked;
       await testSymbols(page);
 
       const styles = await getInlinedStyles(page);

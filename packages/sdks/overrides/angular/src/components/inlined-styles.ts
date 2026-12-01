@@ -91,6 +91,15 @@ const precedes = (a: Node, b: Node): boolean => {
 };
 
 /**
+ * Whether a node is in the document. A view can be detached without being
+ * destroyed (e.g. a `RouteReuseStrategy` keeping a route alive), which takes
+ * its nodes out of the document while its instances stay subscribed. Treated
+ * as attached when unknown (e.g. a server DOM without `isConnected`).
+ */
+const isAttached = (node: Node | undefined): boolean =>
+  node?.isConnected !== false;
+
+/**
  * Keyed by `Document` so that each SSR request (which gets its own document)
  * has an isolated registry and nothing leaks between requests.
  */
@@ -157,6 +166,19 @@ export default class InlinedStyles {
       this.release();
       this.acquire();
     }
+  }
+
+  /**
+   * If the view holding the shared `<style>` was detached without being
+   * destroyed, the element left the document with it. Move it to a subscriber
+   * that is still (or again) in the document, e.g. when a reused route is
+   * shown again.
+   */
+  ngDoCheck() {
+    if (this.key === undefined || !isPlatformBrowser(this.platformId)) return;
+    const shared = getRegistry(this.document).shared.get(this.key);
+    if (!shared || isAttached(shared.el) || !isAttached(this.host)) return;
+    this.moveToEarliest(shared, false);
   }
 
   ngOnDestroy() {
@@ -326,16 +348,20 @@ export default class InlinedStyles {
 
   /**
    * Make the earliest subscriber in document order the holder, moving the
-   * shared element into its host if needed.
+   * shared element into its host if needed. Subscribers whose host is not in
+   * the document (a detached view) are only picked if no other is.
    */
   private moveToEarliest(shared: SharedStyle, holderChanged: boolean) {
     const { subscribers } = shared;
-    let earliest = 0;
-    for (let i = 1; i < subscribers.length; i++) {
-      if (precedes(subscribers[i].host, subscribers[earliest].host)) {
+    let earliest = -1;
+    for (let i = 0; i < subscribers.length; i++) {
+      const { host } = subscribers[i];
+      if (!isAttached(host)) continue;
+      if (earliest === -1 || precedes(host, subscribers[earliest].host)) {
         earliest = i;
       }
     }
+    if (earliest === -1) earliest = 0;
     if (earliest === 0 && !holderChanged) return;
 
     const [holder] = subscribers.splice(earliest, 1);
