@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "react-native-83-fabric",
+    "slug": "react-native-83-fabric",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "rn83fabric",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "io.builder.e2e.rn83fabric"
+    },
+    "android": {
+      "package": "io.builder.e2e.rn83fabric"
+    }
+  }
+}

@@ -4,7 +4,7 @@ This is Builder's React-Native SDK.
 
 ## Minimum supported version
 
-The [`peerDependencies`](./package.json) permit **React Native >=0.64.3** and **React and React DOM 18.x** (`^18.0.0`, not React 19). These installation ranges do not establish an actively supported minimum; see the [framework version matrix](../../README.md#framework-version-guidance).
+The [`peerDependencies`](./package.json) permit **React Native >=0.64.3** and **React and React DOM 18.x or 19.x** (`^18.0.0 || ^19.0.0`). React Native 0.78+ requires React 19, and React Native 0.82+ always runs on the New Architecture. These installation ranges do not establish an actively supported minimum; see the [framework version matrix](../../README.md#framework-version-guidance).
 
 ## Mitosis
 

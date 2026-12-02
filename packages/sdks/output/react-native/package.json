@@ -111,12 +111,11 @@
     "@react-native-async-storage/async-storage": "1.23.1",
     "css-to-react-native": "^3.2.0",
     "isolated-vm": "^6.0.0",
-    "react-native-storage": "^1.0.1",
-    "react-native-video": "^5.1.1"
+    "react-native-storage": "^1.0.1"
   },
   "peerDependencies": {
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
     "react-native": ">=0.64.3",
     "react-native-url-polyfill": "^2.0.0",
     "regenerator-runtime": "^0.14.1"
@@ -129,7 +128,6 @@
     "@builder.io/sdks": "workspace:*",
     "@tsconfig/react-native": "^2.0.3",
     "@types/node": "^20.11.16",
-    "@types/react-native-video": "^5.0.9",
     "babel-plugin-module-resolver": "^5.0.0",
     "react-native-builder-bob": "^0.21.3",
     "react-native-url-polyfill": "^2.0.0",
