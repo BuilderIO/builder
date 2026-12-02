@@ -714,10 +714,18 @@ const initializeSmartlingPlugin = async () => {
       showIf(content, model) {
         const translationModel = getTranslationModel();
         if (!translationModel) return false;
-        return content.published === 'published' && model?.name === translationModel.name;
+        // Drafts with a Smartling job stay visible so the click can explain why nothing applies
+        const hasSmartlingJob = !!content.meta?.translationBatch?.translationJobUid;
+        return (content.published === 'published' || hasSmartlingJob) && model?.name === translationModel.name;
       },
       async onClick(localTranslationJob) {
         const translationModel = getTranslationModel();
+        if (localTranslationJob.published !== 'published') {
+          appState.snackBar.show(
+            'This job entry is a draft, so nothing was applied. If Smartling has finished the job, restore the last published version from History, then click Apply Translation.'
+          );
+          return;
+        }
         appState.globalState.showGlobalBlockingLoading();
         await api.applyTranslation(localTranslationJob.id, translationModel.name);
         appState.globalState.hideGlobalBlockingLoading();
