@@ -1,5 +1,11 @@
 # Builder.io Vue SDK Changelog (@builder.io/sdk-vue)
 
+## 5.4.10
+
+### Patch Changes
+
+- e90b9da: Faster check for personalization containers on each `<Content>`: the content walk no longer allocates an array for every object, which was about 2.5× slower on pages with large component options.
+
 ## 5.4.9
 
 ### Patch Changes

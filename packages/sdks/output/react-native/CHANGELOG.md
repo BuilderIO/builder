@@ -1,5 +1,11 @@
 # Builder.io React Native SDK Changelog (@builder.io/sdk-react-native)
 
+## 5.4.10
+
+### Patch Changes
+
+- 342728c: Fix Accordion `useChildrenForItems` remounting open items on unrelated state changes (visible in Solid) by keeping the computed items stable until their inputs change.
+
 ## 5.4.9
 
 ### Patch Changes

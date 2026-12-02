@@ -1,5 +1,11 @@
 # Builder.io Qwik SDK Changelog (@builder.io/sdk-qwik)
 
+## 0.26.10
+
+### Patch Changes
+
+- e90b9da: Faster check for personalization containers on each `<Content>`: the content walk no longer allocates an array for every object, which was about 2.5× slower on pages with large component options.
+
 ## 0.26.9
 
 ### Patch Changes
