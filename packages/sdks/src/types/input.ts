@@ -108,6 +108,27 @@ export interface Input {
     message: string;
   };
   /**
+   * Use with inputs of `type` `uiBlocks` to restrict which blocks can be placed in this slot.
+   * Enforced by the Visual Editor. The value is sent as JSON, so use string operators
+   * like `$in` or `$regex` in `query` instead of RegExp literals.
+   */
+  childRequirements?: {
+    /** Message to show when a block doesn't match, e.g. "The header slot only accepts Buttons" */
+    message: string;
+    /** Simple way to say blocks in this slot must be a specific component name */
+    component?: string;
+    /**
+     * More advanced - specify a MongoDB-style query (using sift.js github.com/crcn/sift.js)
+     * of what the blocks in this slot should match, e.g.
+     *
+     * @example
+     *  query: {
+     *    'component.name': { $in: ['Button', 'Text'] }
+     *  }
+     */
+    query?: any;
+  };
+  /**
    * Set this to `true` to put this under the "show more" section of
    * the options editor. Useful for things that are more advanced
    * or more rarely used and don't need to be too prominent
