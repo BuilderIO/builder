@@ -1,5 +1,12 @@
 # Builder.io React SDK Changelog (@builder.io/sdk-react)
 
+## 5.4.10
+
+### Patch Changes
+
+- e90b9da: Faster check for personalization containers on each `<Content>`: the content walk no longer allocates an array for every object, which was about 2.5× slower on pages with large component options.
+- 342728c: Fix Accordion `useChildrenForItems` remounting open items on unrelated state changes (visible in Solid) by keeping the computed items stable until their inputs change.
+
 ## 5.4.9
 
 ### Patch Changes

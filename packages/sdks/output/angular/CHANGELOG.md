@@ -1,5 +1,12 @@
 # @builder.io/sdk-angular
 
+## 0.26.10
+
+### Patch Changes
+
+- e90b9da: Faster check for personalization containers on each `<Content>`: the content walk no longer allocates an array for every object, which was about 2.5× slower on pages with large component options.
+- 0cf4d45: Deduplicate identical inline `<style>` tags across Symbol instances and repeated blocks. Each unique block of CSS is now emitted once and shared, reducing server-rendered HTML size on pages that reuse Symbols.
+
 ## 0.26.9
 
 ### Patch Changes
