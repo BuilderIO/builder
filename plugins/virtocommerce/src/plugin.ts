@@ -1,9 +1,6 @@
 import { CommerceAPIOperations, registerCommercePlugin } from '@builder.io/commerce-plugin-tools';
-import { searchProductsRequest } from './products-search.query';
-import { productRequest } from './product.query';
-import { searchCategoriesRequest } from './categories-search.query';
-import { categoryRequest } from './category.query';
 import pkg from '../package.json';
+import appState from '@builder.io/app-context';
 
 registerCommercePlugin(
   {
@@ -27,7 +24,7 @@ registerCommercePlugin(
       },
       {
         name: 'password',
-        type: 'string',
+        type: 'password',
         required: false,
       },
       {
@@ -41,43 +38,31 @@ registerCommercePlugin(
   settings => {
     const basicCache = new Map();
 
-    let virtoCommerceUrl = settings.get('virtoCommerceUrl');
-    const storeId = settings.get('storeId');
-    const login = settings.get('login');
-    const password = settings.get('password');
     const locale = settings.get('locale');
 
-    if (virtoCommerceUrl && virtoCommerceUrl.endsWith('/')) {
-      virtoCommerceUrl = virtoCommerceUrl.slice(0, -1);
-    }
-
-    const baseUrl = (url: string) => {
-      const endUrl = `${virtoCommerceUrl}/${url}`;
-      return `https://cdn.builder.io/api/v1/proxy-api?url=${encodeURIComponent(endUrl)}`;
-      // return endUrl;
-    };
-
-    const auth = async () => {
-      if (!headers.Authorization && login && password) {
-        const url = baseUrl('/connect/token');
-        const body = `grant_type=password&username=${login}&password=${password}`;
-        // {
-        //     "access_token": "...",
-        //     "token_type": "...",
-        //     "expires_in": number
-        // }
-        const token = await fetch(url, { method: 'POST', headers, body })
-          .then(x => x.json())
-          .then(x => x.access_token);
-        headers.Authorization = `Bearer ${token}`;
+    // The login, password and token stay on the server: by-id reads go through the public plugin
+    // proxy and searches through its authenticated POST route. The server runs the GraphQL call.
+    const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+      pkg.name
+    )}&apiKey=${appState.user.apiKey}`;
+    const byIdUrl = (resource: 'product' | 'category', id: string) =>
+      `${proxyUrl}&resource=${resource}&id=${encodeURIComponent(id)}`;
+    const readJson = async (res: Response) => {
+      const data = await res.json();
+      if (!res.ok) {
+        appState.snackBar.show(`Error loading from Virto Commerce, check console for details`, 15000);
+        throw new Error(data?.message || `Virto Commerce request failed (${res.status})`);
       }
+      return data;
     };
-
-    const headers = {
-      Authorization: <any>null,
-      Accept: 'application/json; charset=utf-8',
-      'Content-Type': 'application/json',
-    };
+    const getById = (resource: 'product' | 'category', id: string) =>
+      fetch(byIdUrl(resource, id)).then(readJson);
+    const search = (resource: 'product' | 'category', term: string) =>
+      fetch(proxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...appState.user.authHeaders },
+        body: JSON.stringify({ resource, search: term }),
+      }).then(readJson);
 
     const transformResource = (resource: any) => ({
       ...resource,
@@ -89,35 +74,19 @@ registerCommercePlugin(
       },
     });
 
-    const requestData = (request: any) => {
-      return fetch(baseUrl('graphql'), {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(request),
-      }).then(x => x.json());
-    };
-
     const service: CommerceAPIOperations = {
       product: {
         async findById(id: string) {
-          await auth();
           const key = `${id}productById`;
-          const request = productRequest(storeId, locale, id);
           const product: any =
-            basicCache.get(key) ||
-            (await requestData(request).then(x => transformResource(x.data.product)));
-          console.log(product);
+            basicCache.get(key) || (await getById('product', id).then(x => transformResource(x.data.product)));
           basicCache.set(key, product);
           return product;
         },
 
-        async search(search: string) {
-          await auth();
-          const request = searchProductsRequest(storeId, locale, search);
-          const response: any = await requestData(request).then(x => x.data.products.items);
-          const result = response.map(transformResource);
-          console.log(response, result);
-          return result;
+        async search(term: string) {
+          const response: any = await search('product', term).then(x => x.data.products.items);
+          return response.map(transformResource);
         },
 
         // https://github.com/BuilderIO/builder/blob/master/plugins/shopify/src/interfaces/builder-request.ts
@@ -125,48 +94,43 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              url: baseUrl(`products/${id}`),
-              headers,
+              url: byIdUrl('product', id),
+              method: 'GET',
             },
             options: {
               product: id,
+              pluginId: pkg.name,
             },
           };
         },
       },
       category: {
         async findById(id: string) {
-          await auth();
           const key = `${id}categoryById`;
-          const request = categoryRequest(storeId, locale, id);
           const category =
             basicCache.get(key) ||
-            (await requestData(request)
+            (await getById('category', id)
               .then(x => x.data.category)
               .then(transformResource));
           basicCache.set(key, category);
-          console.log(category);
           return category;
         },
 
-        async search(search: string) {
-          await auth();
-          const request = searchCategoriesRequest(storeId, locale, search);
-          const response: any = await requestData(request).then(x => x.data.categories.items);
-          const result = response.map(transformResource);
-          console.log(response, result);
-          return result;
+        async search(term: string) {
+          const response: any = await search('category', term).then(x => x.data.categories.items);
+          return response.map(transformResource);
         },
 
         getRequestObject(id: string) {
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              url: baseUrl(`categories/${id}`),
-              headers,
+              url: byIdUrl('category', id),
+              method: 'GET',
             },
             options: {
               category: id,
+              pluginId: pkg.name,
             },
           };
         },
