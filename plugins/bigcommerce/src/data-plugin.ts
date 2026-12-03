@@ -2,40 +2,7 @@ import { APIOperations, ResourceType } from '@builder.io/data-plugin-tools';
 import { CommerceAPIOperations } from '@builder.io/commerce-plugin-tools';
 type BigCommerceResourceType = 'product' | 'category';
 
-const buildHeaders = (headers: any) => {
-  return Object.entries(headers)
-    .map(([key, value]) => `headers.${key}=${value}`)
-    .join('&');
-};
-
-function buildBigCommerceUrl({ resource, resourceId, query, limit, headers }) {
-  const base = `https://cdn.builder.io/api/v1/proxy-api?url=https%3A%2F%2Fapi.bigcommerce.com%2Fstores%2Fpdfuqrrtbk%2Fv3%2Fcatalog`;
-  let path = resource;
-  if (path === 'product') {
-    path = 'products';
-  } else if (path === 'category') {
-    path = 'categories';
-  }
-  if (resourceId) {
-    path += `/${resourceId}`;
-  }
-
-  // Initialize URLSearchParams object to construct query parameters
-  const params = new URLSearchParams();
-
-  // Set 'limit' parameter
-  if (limit && resource !== 'category') {
-    params.set('limit', limit.toString());
-  }
-
-  // Interpret and set 'query' parameter
-  if (query) {
-    params.set('keyword', query);
-  }
-
-  // Construct the full URL
-  return `${base}/${path}?${params.toString()}&${buildHeaders(headers)}`;
-}
+type ProxyRequest = (resource: BigCommerceResourceType, params: Record<string, string>) => string;
 
 const RESOURCE_TYPES: {
   name: string;
@@ -59,7 +26,10 @@ interface DataPluginConfig extends APIOperations {
   icon: string;
 }
 
-export const getDataConfig = (service: CommerceAPIOperations, headers: any): DataPluginConfig => {
+export const getDataConfig = (
+  service: CommerceAPIOperations,
+  proxyRequest: ProxyRequest
+): DataPluginConfig => {
   return {
     name: 'BigCommerce',
     icon: 'https://iili.io/JnTyc4s.png', //bigcommerce logo png, should be replaced with a png hosted by builder
@@ -84,12 +54,10 @@ export const getDataConfig = (service: CommerceAPIOperations, headers: any): Dat
           ],
 
           toUrl: ({ entry, query, limit }) =>
-            buildBigCommerceUrl({
-              query,
-              limit,
-              resource: model.id,
-              resourceId: entry,
-              headers,
+            proxyRequest(model.id, {
+              ...(entry && { id: String(entry) }),
+              ...(query && { query: String(query) }),
+              ...(limit && model.id !== 'category' && { limit: String(limit) }),
             }),
           canPickEntries: true,
         })
