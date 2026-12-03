@@ -1,8 +1,6 @@
 import { registerCommercePlugin } from '@builder.io/commerce-plugin-tools';
-import { gateway } from '@moltin/sdk';
+import appState from '@builder.io/app-context';
 import pkg from '../package.json';
-
-const defaultApiUrl = 'https://api.moltin.com';
 
 registerCommercePlugin(
   {
@@ -17,7 +15,7 @@ registerCommercePlugin(
       },
       {
         name: 'clientSecret',
-        type: 'string',
+        type: 'password',
         required: true,
         helperText: 'Get your Client Secret from Elasticpath Commerce Manager',
       },
@@ -31,15 +29,32 @@ registerCommercePlugin(
     ctaText: `Connect your Elasticpath PCM store`,
   },
   async settings => {
-    const clientId = settings.get('clientId')?.trim();
-    const clientSecret = settings.get('clientSecret')?.trim();
-    const finalApiUrl = settings.get('apiURL')?.trim() || defaultApiUrl;
-
-    const elasticpathApi = gateway({
-      client_id: clientId,
-      client_secret: clientSecret,
-      host: new URL(finalApiUrl).host,
-    });
+    // The client secret and token stay on the server: by-id reads go through the public plugin
+    // proxy and handle and search lookups through its authenticated POST route.
+    const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+      pkg.name
+    )}&apiKey=${appState.user.apiKey}`;
+    const byIdUrl = (resource: 'product' | 'heirarchy', id: string) =>
+      `${proxyUrl}&resource=${resource}&id=${encodeURIComponent(id)}`;
+    const readJson = async (res: Response) => {
+      const data = await res.json();
+      if (!res.ok) {
+        appState.snackBar.show(`Error loading from Elasticpath, check console for details`, 15000);
+        throw new Error(data?.message || `Elasticpath request failed (${res.status})`);
+      }
+      return data;
+    };
+    const getById = (resource: 'product' | 'heirarchy', id: string) =>
+      fetch(byIdUrl(resource, id)).then(readJson);
+    const lookup = (
+      resource: 'product' | 'heirarchy',
+      query: { handle: string } | { search?: string }
+    ) =>
+      fetch(proxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...appState.user.authHeaders },
+        body: JSON.stringify({ resource, ...query }),
+      }).then(readJson);
 
     const transformPCMProduct = (resource: any) => {
       return {
@@ -54,72 +69,46 @@ registerCommercePlugin(
       };
     };
 
-    const token = await elasticpathApi.Authenticate().then(value => value.access_token);
-
     return {
       heirarchy: {
         async findById(id: string) {
-          const heirarchy = await elasticpathApi.Hierarchies.Get(id);
+          const heirarchy = await getById('heirarchy', id);
           return transformPCMProduct(heirarchy.data);
         },
         async findByHandle(handle: string) {
-          const response = await elasticpathApi.Hierarchies.Filter({
-            eq: {
-              slug: handle,
-            },
-          }).All();
+          const response = await lookup('heirarchy', { handle });
           return response.data[0] && transformPCMProduct(response.data[0]);
         },
         async search(search: string) {
-          const response = await elasticpathApi.Hierarchies.Filter({
-            ...(search && {
-              like: {
-                name: search,
-              },
-            }),
-            // TODO: pagination if needed
-          }).All();
+          const response = await lookup('heirarchy', { search: search || undefined });
           return response.data.map(transformPCMProduct);
         },
 
         getRequestObject(id: string) {
-          // TODO
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-              url: `${finalApiUrl}/pcm/hierarchies/${id}`,
+              url: byIdUrl('heirarchy', id),
+              method: 'GET',
             },
             options: {
               heirarchy: id,
+              pluginId: pkg.name,
             },
           };
         },
       },
       product: {
         async findById(id: string) {
-          const product = await elasticpathApi.PCM.Get(id);
+          const product = await getById('product', id);
           return transformPCMProduct(product.data);
         },
         async findByHandle(handle: string) {
-          const response = await elasticpathApi.PCM.Filter({
-            eq: {
-              slug: handle,
-            },
-          }).All();
+          const response = await lookup('product', { handle });
           return response.data[0] && transformPCMProduct(response.data[0]);
         },
         async search(search: string) {
-          const response = await elasticpathApi.PCM.Filter({
-            ...(search && {
-              like: {
-                name: search,
-              },
-            }),
-            // TODO: pagination if needed
-          }).All();
+          const response = await lookup('product', { search: search || undefined });
           return response.data.map(transformPCMProduct);
         },
 
@@ -127,13 +116,12 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-              url: `${finalApiUrl}/pcm/products/${id}`,
+              url: byIdUrl('product', id),
+              method: 'GET',
             },
             options: {
               product: id,
+              pluginId: pkg.name,
             },
           };
         },
