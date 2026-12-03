@@ -204,11 +204,6 @@ const initializeSmartlingPlugin = async () => {
   const copySmartlingLocales = settings?.get('copySmartlingLocales');
   
   
-  // Builder adds this key when it fires the translation model's webhook; it only has to exist.
-  if (getTranslationModel()) {
-    await appState.globalState.getPluginPrivateKey(pkg.name);
-  }
-
   registerEditorOnLoad(({ safeReaction }) => {
     
     safeReaction(

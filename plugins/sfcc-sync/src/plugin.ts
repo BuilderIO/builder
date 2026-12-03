@@ -110,7 +110,7 @@ Builder.register('model.action', {
     appState.globalState.showGlobalBlockingLoadingIndicator = true;
     if (webhookIndex === -1) {
       try {
-        // Builder adds this key when it fires the webhook, which the sync endpoint adds to the model.
+        // Asks the user to approve the plugin's write key. The sync endpoint needs it for the webhook.
         await appState.globalState.getPluginPrivateKey(pkg.name);
         await syncToSFCC(model.id);
         const pluginSettings = appState.user.organization.value.settings.plugins?.get(pkg.name);

@@ -61,9 +61,11 @@ Builder.register('model.action', {
     ) {
       return;
     }
+    // Asks the user to approve the plugin's write key. The sync endpoint needs it for the webhook.
+    if (!(await appState.globalState.getPluginPrivateKey(pluginId))) {
+      return;
+    }
     appState.globalState.showGlobalBlockingLoadingIndicator = true;
-    // Builder adds this key when it fires the webhook, which the sync endpoint adds to the model.
-    await appState.globalState.getPluginPrivateKey(pluginId);
     await syncToAlgolia(model.name);
     appState.snackBar.show('Syncing to Algolia');
     appState.globalState.showGlobalBlockingLoadingIndicator = false;
