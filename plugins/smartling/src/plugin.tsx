@@ -20,7 +20,6 @@ import { SmartlingConfigurationEditor } from './smartling-configuration-editor';
 import { SmartlingApi, Project } from './smartling';
 import { showJobNotification, showOutdatedNotifications } from './snackbar-utils';
 import { Builder } from '@builder.io/react';
-import { saveModelWebhooks } from './save-model-webhooks';
 import React from 'react';
 import { getTranslateableFields } from '@builder.io/utils';
 import hash from 'object-hash';
@@ -205,37 +204,11 @@ const initializeSmartlingPlugin = async () => {
   const copySmartlingLocales = settings?.get('copySmartlingLocales');
   
   
-  // Update model template and model exists
-  const existingModel = getTranslationModel();
-  if (existingModel) {
-    // Builder adds this key when it fires the webhook; it only has to exist.
+  // Builder adds this key when it fires the translation model's webhook; it only has to exist.
+  if (getTranslationModel()) {
     await appState.globalState.getPluginPrivateKey(pkg.name);
-    const updatedTemplate = getTranslationModelTemplate(appState.user.apiKey, pkg.name);
-
-    const currentWebhook = existingModel.webhooks?.[0];
-    const newWebhook = updatedTemplate.webhooks[0];
-
-    // Older webhooks were browser-fired (disableProxy) and stored a copy of the private key in an
-    // Authorization header. Replace them so Builder fires them and the key no longer lives on the
-    // model. A server-held URL is masked except for its path.
-    const pathChanged = currentWebhook?.url?.split('?')[0] !== newWebhook.url.split('?')[0];
-    const hasStoredKey = Boolean(
-      currentWebhook?.customHeaders?.some((header: any) => header.name === 'Authorization')
-    );
-
-    if (
-      appState.user.can('admin') &&
-      (pathChanged || hasStoredKey || currentWebhook?.disableProxy)
-    ) {
-      const rest = JSON.parse(JSON.stringify(existingModel.webhooks || [])).slice(1);
-      try {
-        await saveModelWebhooks(existingModel.id, [newWebhook, ...rest]);
-      } catch (e) {
-        console.error('Smartling: updating the translation model webhook failed', e);
-      }
-    }
   }
-  
+
   registerEditorOnLoad(({ safeReaction }) => {
     
     safeReaction(

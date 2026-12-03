@@ -2,7 +2,6 @@ import { Builder } from '@builder.io/react';
 import appState from '@builder.io/app-context';
 import { pluginId } from './constants';
 import { syncToAlgolia } from './sync-to-algolia';
-import { createWebhook } from './create-web-hook';
 
 Builder.register('plugin', {
   id: pluginId,
@@ -63,8 +62,10 @@ Builder.register('model.action', {
       return;
     }
     appState.globalState.showGlobalBlockingLoadingIndicator = true;
+    // Builder adds this key when it fires the webhook, which the sync endpoint adds to the model.
+    await appState.globalState.getPluginPrivateKey(pluginId);
     await syncToAlgolia(model.name);
-    await createWebhook(model);
+    appState.snackBar.show('Syncing to Algolia');
     appState.globalState.showGlobalBlockingLoadingIndicator = false;
   },
 });
