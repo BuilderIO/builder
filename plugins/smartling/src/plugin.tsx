@@ -20,6 +20,7 @@ import { SmartlingConfigurationEditor } from './smartling-configuration-editor';
 import { SmartlingApi, Project } from './smartling';
 import { showJobNotification, showOutdatedNotifications } from './snackbar-utils';
 import { Builder } from '@builder.io/react';
+import { saveModelWebhooks } from './save-model-webhooks';
 import React from 'react';
 import { getTranslateableFields } from '@builder.io/utils';
 import hash from 'object-hash';
@@ -214,16 +215,24 @@ const initializeSmartlingPlugin = async () => {
     const currentWebhook = existingModel.webhooks?.[0];
     const newWebhook = updatedTemplate.webhooks[0];
 
-    // Older webhooks stored a copy of the private key in an Authorization header. Replace them so
-    // the key no longer lives on the model.
-    const urlChanged = currentWebhook?.url !== newWebhook.url;
+    // Older webhooks were browser-fired (disableProxy) and stored a copy of the private key in an
+    // Authorization header. Replace them so Builder fires them and the key no longer lives on the
+    // model. A server-held URL is masked except for its path.
+    const pathChanged = currentWebhook?.url?.split('?')[0] !== newWebhook.url.split('?')[0];
     const hasStoredKey = Boolean(
       currentWebhook?.customHeaders?.some((header: any) => header.name === 'Authorization')
     );
 
-    if (urlChanged || hasStoredKey) {
-      // Update the existing model with new webhook configuration
-      existingModel.webhooks = updatedTemplate.webhooks;
+    if (
+      appState.user.can('admin') &&
+      (pathChanged || hasStoredKey || currentWebhook?.disableProxy)
+    ) {
+      const rest = JSON.parse(JSON.stringify(existingModel.webhooks || [])).slice(1);
+      try {
+        await saveModelWebhooks(existingModel.id, [newWebhook, ...rest]);
+      } catch (e) {
+        console.error('Smartling: updating the translation model webhook failed', e);
+      }
     }
   }
   

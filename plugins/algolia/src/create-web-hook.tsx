@@ -1,5 +1,6 @@
 import { pluginId } from './constants';
 import appState from '@builder.io/app-context';
+import { saveModelWebhooks } from './save-model-webhooks';
 
 export const createWebhook = async (model: any) => {
   const pluginSettings = appState.user.organization.value.settings.plugins.get(pluginId);
@@ -21,25 +22,18 @@ export const createWebhook = async (model: any) => {
     }&apiKey=${appState.user.apiKey}`,
   };
 
-  // if we have an existing algolia webhook on this model then we need to replace it with the new one
-  let existingAlgoliaHookIndex = -1; // Use -1 instead of null
-
-  for (let i = 0; i < model.webhooks.length; i++) {
-    const currentHookPath = model.webhooks[i].url?.split('?')[0];
-    const newHookPath = newWebhook.url.split('?')[0];
-
-    if (currentHookPath === newHookPath) {
-      existingAlgoliaHookIndex = i;
-      break; // Exit loop early once a match is found
-    }
-  }
-
-  if (existingAlgoliaHookIndex >= 0) {
-    model.webhooks[existingAlgoliaHookIndex] = newWebhook;
+  // Replace an existing Algolia webhook on this model. Its saved URL is masked except for the path.
+  const webhooks = JSON.parse(JSON.stringify(model.webhooks || []));
+  const newHookPath = newWebhook.url.split('?')[0];
+  const existingIndex = webhooks.findIndex(
+    (webhook: any) => webhook.url?.split('?')[0] === newHookPath
+  );
+  if (existingIndex >= 0) {
+    webhooks[existingIndex] = newWebhook;
   } else {
-    model.webhooks.push(newWebhook);
+    webhooks.push(newWebhook);
   }
 
-  await appState.models.update(model, false);
+  await saveModelWebhooks(model.id, webhooks);
   appState.snackBar.show('Algolia webhook saved');
 };

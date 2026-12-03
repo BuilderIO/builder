@@ -5,6 +5,7 @@ import { createWebhook } from './create-web-hook';
 import pkg from '../package.json';
 import { getPath, onContentEditorLoad } from './on-editor-load';
 import { getSFCCWebhookIndex } from './utils';
+import { saveModelWebhooks } from './save-model-webhooks';
 
 Builder.register('editor.onLoad', onContentEditorLoad);
 
@@ -132,8 +133,14 @@ Builder.register('model.action', {
         appState.snackBar.show('Error syncing model entries, check console');
       }
     } else {
-      model.webhooks.splice(webhookIndex, 1);
-      await appState.models.update(model, false);
+      const webhooks = JSON.parse(JSON.stringify(model.webhooks));
+      webhooks.splice(webhookIndex, 1);
+      try {
+        await saveModelWebhooks(model.id, webhooks);
+      } catch (e) {
+        console.error('error removing SFCC webhook', e);
+        appState.snackBar.show('Error removing SFCC webhook, check console');
+      }
     }
     appState.globalState.showGlobalBlockingLoadingIndicator = false;
   },
