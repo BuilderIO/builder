@@ -730,7 +730,9 @@ const initializeSmartlingPlugin = async () => {
         const statusUnavailable: string[] = result?.statusUnavailable || [];
         const notes: string[] = [];
         if (notReady.length) {
-          const localeCount = notReady.reduce((sum, file) => sum + file.locales.length, 0);
+          const localeCount = new Set(
+            notReady.reduce<string[]>((all, file) => all.concat(file.locales), [])
+          ).size;
           notes.push(
             `${notReady.length} file(s) (${localeCount} locale(s)) are not yet complete in Smartling`
           );
