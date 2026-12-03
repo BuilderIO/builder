@@ -742,10 +742,10 @@ const initializeSmartlingPlugin = async () => {
             `couldn't check Smartling status for ${statusUnavailable.length} file(s), please try again`
           );
         }
-        if (notes.length) {
-          const lead =
-            result?.appliedCount === 0 ? 'No translations applied' : 'Applied available translations';
-          appState.snackBar.show(`${lead}. ${notes.join('; ')}.`);
+        const noneApplied = result?.appliedCount === 0;
+        if (notes.length || noneApplied) {
+          const lead = noneApplied ? 'No translations applied' : 'Applied available translations';
+          appState.snackBar.show(notes.length ? `${lead}. ${notes.join('; ')}.` : `${lead}.`);
         } else {
           appState.snackBar.show('Done!');
         }
