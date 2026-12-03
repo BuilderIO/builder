@@ -719,9 +719,31 @@ const initializeSmartlingPlugin = async () => {
       async onClick(localTranslationJob) {
         const translationModel = getTranslationModel();
         appState.globalState.showGlobalBlockingLoading();
-        await api.applyTranslation(localTranslationJob.id, translationModel.name);
+        const result = await api.applyTranslation(localTranslationJob.id, translationModel.name);
         appState.globalState.hideGlobalBlockingLoading();
-        appState.snackBar.show('Done!');
+        const notReady: { fileUri: string; locales: string[] }[] = result?.notReady || [];
+        const statusUnavailable: string[] = result?.statusUnavailable || [];
+        const notes: string[] = [];
+        if (notReady.length) {
+          const localeCount = new Set(
+            notReady.reduce<string[]>((all, file) => all.concat(file.locales), [])
+          ).size;
+          notes.push(
+            `${notReady.length} file(s) (${localeCount} locale(s)) are not yet complete in Smartling`
+          );
+        }
+        if (statusUnavailable.length) {
+          notes.push(
+            `couldn't check Smartling status for ${statusUnavailable.length} file(s), please try again`
+          );
+        }
+        const noneApplied = result?.appliedCount === 0;
+        if (notes.length || noneApplied) {
+          const lead = noneApplied ? 'No translations applied' : 'Applied available translations';
+          appState.snackBar.show(notes.length ? `${lead}. ${notes.join('; ')}.` : `${lead}.`);
+        } else {
+          appState.snackBar.show('Done!');
+        }
       },
     });
 
