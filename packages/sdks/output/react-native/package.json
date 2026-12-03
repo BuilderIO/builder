@@ -128,6 +128,7 @@
     "@builder.io/sdks": "workspace:*",
     "@tsconfig/react-native": "^2.0.3",
     "@types/node": "^20.11.16",
+    "@types/react-native": "^0.72.7",
     "babel-plugin-module-resolver": "^5.0.0",
     "react-native-builder-bob": "^0.21.3",
     "react-native-url-polyfill": "^2.0.0",
