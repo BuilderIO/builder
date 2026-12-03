@@ -1,7 +1,7 @@
 import { registerCommercePlugin, BuilderRequest, CommerceAPIOperations } from '@builder.io/plugin-tools'
 import appState from '@builder.io/app-context'
 import pkg from '../package.json'
-import { authenticateClient, getOrganizationInfo, getResource, searchResources, getResourceByHandle, transformResource, getValidToken, cachedAuth, CommerceLayerResourceType, RESOURCE_ENDPOINTS } from './service'
+import { getResource, searchResources, getResourceByHandle, transformResource, buildProxyUrl, CommerceLayerResourceType } from './service'
 import { getDataConfig } from './data-plugin'
 
 registerCommercePlugin(
@@ -17,7 +17,7 @@ registerCommercePlugin(
     },
     {
       name: 'clientSecret',
-      type: 'string',
+      type: 'password',
       required: false,
       helperText: 'Your Commerce Layer Client Secret (required for integration tokens to access all markets)'
     },
@@ -30,72 +30,52 @@ registerCommercePlugin(
   ],
   ctaText: 'Connect your Commerce Layer store',
 },
-  async (settings: any): Promise<CommerceAPIOperations> => {
-    try {
-      const clientId = settings.get('clientId')
-      const clientSecret = settings.get('clientSecret')
-      const scope = settings.get('scope')
-      
-      // Get auth and organization info
-      const auth = await authenticateClient({ clientId, clientSecret, scope })
-      const { baseEndpoint } = await getOrganizationInfo(auth.accessToken)
+  async (): Promise<CommerceAPIOperations> => {
+    const withErrorSnackBar = async <T>(run: () => Promise<T>): Promise<T> => {
+      try {
+        return await run()
+      } catch (error) {
+        console.error(error)
+        appState.snackBar.show(`Error connecting to Commerce Layer, check console for details`, 15000)
+        throw error
+      }
+    }
 
-      const createResourceService = (type: CommerceLayerResourceType) => ({
-        async findById(id: string) {
-          const token = await getValidToken(clientId, clientSecret, scope)
-          const resource = await getResource(type, id, token, baseEndpoint)
-          return transformResource(resource, type)
-        },
-        async findByHandle(handle: string) {
-          const token = await getValidToken(clientId, clientSecret, scope)
-          const resource = await getResourceByHandle(type, handle, token, baseEndpoint)
-          return transformResource(resource, type)
-        },
-
-        async search(search: string) {
-          const token = await getValidToken(clientId, clientSecret, scope)
-          const resources = await searchResources(type, search, token, baseEndpoint)
-          return resources.map(res => transformResource(res, type))
-        },
-        getRequestObject(id: string, resource?: any): BuilderRequest {
-          const token = cachedAuth?.token || auth.accessToken
-          return {
-            '@type': '@builder.io/core:Request',
-            request: {
-              url: `${baseEndpoint}/api/${RESOURCE_ENDPOINTS[type]}/${id}`,
-              method: 'GET',
-              headers: {
-                'Authorization': `Bearer ${token}`
-              }
-            },
-            options: {
-              [type]: id,
-              resourceType: type,
-              resourceId: id,
-              ...(resource?.handle && { code: resource.handle }),
-              pluginId: pkg.name
-            }
+    const createResourceService = (type: CommerceLayerResourceType) => ({
+      findById: (id: string) =>
+        withErrorSnackBar(async () => transformResource(await getResource(type, id), type)),
+      findByHandle: (handle: string) =>
+        withErrorSnackBar(async () => transformResource(await getResourceByHandle(type, handle), type)),
+      search: (search: string) =>
+        withErrorSnackBar(async () =>
+          (await searchResources(type, search)).map(res => transformResource(res, type))
+        ),
+      getRequestObject(id: string, resource?: any): BuilderRequest {
+        return {
+          '@type': '@builder.io/core:Request',
+          request: {
+            url: buildProxyUrl({ resource: type, id }),
+            method: 'GET'
+          },
+          options: {
+            [type]: id,
+            resourceType: type,
+            resourceId: id,
+            ...(resource?.handle && { code: resource.handle }),
+            pluginId: pkg.name
           }
         }
-      })
-
-      const service = {
-        product: createResourceService('product'),
-        bundle: createResourceService('bundle')
       }
+    })
 
-      // Register the data plugin for "Connect Data" functionality
-      appState.registerDataPlugin(getDataConfig(service as any, baseEndpoint, auth.accessToken))
-
-      return service
-    } catch (error) {
-      console.error(error)
-      appState.snackBar.show(
-        `Error connecting to Commerce Layer, check console for details`,
-        15000
-      )
-      throw error
+    const service = {
+      product: createResourceService('product'),
+      bundle: createResourceService('bundle')
     }
+
+    // Register the data plugin for "Connect Data" functionality
+    appState.registerDataPlugin(getDataConfig(service as any))
+
+    return service
   }
 )
-

@@ -1,57 +1,32 @@
 import { APIOperations, ResourceType, CommerceAPIOperations, BuilderRequest } from '@builder.io/plugin-tools';
-import appState from '@builder.io/app-context';
 import pkg from '../package.json';
-import { CommerceLayerResourceType, RESOURCE_ENDPOINTS } from './service';
+import { CommerceLayerResourceType, buildProxyUrl } from './service';
 
+// Saved bindings point at Builder's plugin proxy, which adds the credential on the server.
 const buildCommerceLayerUrl = ({
   resource,
   resourceId,
   query,
   limit,
-  baseEndpoint,
-  token,
 }: {
   resource: CommerceLayerResourceType;
   resourceId?: string;
   query?: string;
   limit?: number;
-  baseEndpoint: string;
-  token: string;
-}): BuilderRequest => {
-  let url: string;
-  const endpoint = RESOURCE_ENDPOINTS[resource];
-  
-  if (resourceId) {
-    // Get specific product by ID
-    url = `${baseEndpoint}/api/${endpoint}/${resourceId}`;
-  } else {
-    // Search products
-    const params = new URLSearchParams();
-    if (query) {
-      params.set('filter[q][name_or_code_cont]', query);
-    }
-    params.set('page[size]', (limit || 25).toString());
-    url = `${baseEndpoint}/api/${endpoint}?${params}`;
-  }
-
-  return {
-    '@type': '@builder.io/core:Request',
-    request: {
-      url,
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.api+json',
-        'Content-Type': 'application/vnd.api+json',
-      }
-    },
-    options: {
-      resource,
-      resourceId,
-      pluginId: pkg.name
-    }
-  };
-};
+}): BuilderRequest => ({
+  '@type': '@builder.io/core:Request',
+  request: {
+    url: resourceId
+      ? buildProxyUrl({ resource, id: resourceId })
+      : buildProxyUrl({ resource, query, limit: limit || 25 }),
+    method: 'GET',
+  },
+  options: {
+    resource,
+    resourceId,
+    pluginId: pkg.name,
+  },
+});
 
 const RESOURCE_TYPES: {
   name: string;
@@ -75,11 +50,7 @@ interface DataPluginConfig extends APIOperations {
   icon: string;
 }
 
-export const getDataConfig = (
-  service: CommerceAPIOperations,
-  baseEndpoint: string,
-  token: string
-): DataPluginConfig => {
+export const getDataConfig = (service: CommerceAPIOperations): DataPluginConfig => {
   return {
     name: 'CommerceLayer',
     icon: 'https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2F9893958430eb4c59af7ab616ba868941',
@@ -111,8 +82,6 @@ export const getDataConfig = (
               limit,
               resource: model.id,
               resourceId: entry,
-              baseEndpoint,
-              token,
             }) as any,
           canPickEntries: true,
         })
