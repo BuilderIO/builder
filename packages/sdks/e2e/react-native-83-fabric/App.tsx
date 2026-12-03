@@ -4,6 +4,7 @@ import {
   fetchOneEntry,
 } from '@builder.io/sdk-react-native';
 import { getProps } from '@sdk/tests';
+import * as React from 'react';
 import { useEffect, useState } from 'react';
 import {
   Linking,
@@ -28,7 +29,9 @@ const PATHS = [
   '/image',
   '/symbols',
   '/data-bindings',
+  '/state-binding',
   '/reactive-state',
+  '/js-code',
   '/show-hide-if',
   '/accordion',
   '/tabs',
@@ -52,9 +55,37 @@ const pathFromUrl = (url: string | null): string | undefined => {
   return '/' + match[1].replace(/^\/+/, '').replace(/[?#].*$/, '');
 };
 
+/**
+ * React Native's `Text` ignores `href` on iOS and Android, so link blocks (e.g. a Button with a `link`) only respond to
+ * taps when the app passes a `linkComponent`. This one opens other mock pages in the harness and full URLs with
+ * `Linking`. The SDK spreads the block's attributes (`href`, `target`, `role`, `style`, …) onto it.
+ */
+const makeLinkComponent = (navigate: (path: string) => void) =>
+  function HarnessLink({
+    href,
+    target: _target,
+    ...rest
+  }: { href?: string; target?: string } & React.ComponentProps<typeof Text>) {
+    const onPress = () => {
+      if (!href) return;
+      if (href.startsWith('/')) {
+        navigate(href.replace(/[?#].*$/, ''));
+      } else {
+        Linking.openURL(href).catch((e) => console.warn(e));
+      }
+    };
+    return <Text {...rest} onPress={onPress} />;
+  };
+
 export default function App() {
   const [pathname, setPathname] = useState<string>('/');
-  const [props, setProps] = useState<any>(undefined);
+  const [LinkComponent] = useState(() => makeLinkComponent(setPathname));
+  // `props` are stored with the path they were loaded for, so `<Content>` is only ever mounted with the
+  // content of its own path. The SDK reads `data.state` and runs `jsCode` on mount only, so mounting it
+  // with a previous page's content and swapping the `content` prop afterwards leaves stale root state.
+  const [loaded, setLoaded] = useState<
+    { path: string; props: any } | undefined
+  >(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -70,12 +101,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setProps(undefined);
     setError(undefined);
     getProps({ pathname, _processContentResult, fetchOneEntry })
-      .then((resp) => setProps(resp))
+      .then((props) => setLoaded({ path: pathname, props }))
       .catch((e) => setError(String(e?.stack || e)));
   }, [pathname]);
+
+  const props = loaded?.path === pathname ? loaded.props : undefined;
 
   return (
     <View style={{ flex: 1, paddingTop: 60, backgroundColor: 'white' }}>
@@ -105,7 +137,11 @@ export default function App() {
           <Text style={{ color: 'red' }}>{error}</Text>
         ) : props ? (
           <View style={{ display: 'flex', flexDirection: 'column' }}>
-            <Content key={pathname} {...props} />
+            <Content
+              key={loaded!.path}
+              {...props}
+              linkComponent={LinkComponent}
+            />
           </View>
         ) : (
           <Text>Loading…</Text>

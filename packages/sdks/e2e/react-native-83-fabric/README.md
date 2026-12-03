@@ -21,5 +21,7 @@ Notes:
 - `react-native.config.js` disables native autolinking for `@builder.io/react-native-render-html`: its podspec
   uses the scoped package name as the pod name, which CocoaPods rejects, and Expo SDK 54+ autolinks transitive
   dependencies.
+- React Native ignores `href` on iOS and Android, so link buttons need a `linkComponent`. `App.tsx` passes one that
+  opens other mock pages in the harness.
 - Expo SDK 56+ (React Native 0.85+) requires a newer Xcode than 26.0 (`expo-modules-jsi` uses Swift features
   newer than Swift 6.2.0).
