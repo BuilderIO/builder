@@ -42,6 +42,7 @@ const runScript = ({
     closest: (selector: string) =>
       ancestors.find((el) => el.classes.some((c) => `.${c}` === selector)) ??
       null,
+    parentElement: ancestors[0],
   };
   vi.stubGlobal('navigator', { cookieEnabled: true });
   vi.stubGlobal('document', { cookie, currentScript: script });
@@ -94,5 +95,18 @@ describe('UPDATE_VARIANT_VISIBILITY_SCRIPT', () => {
     });
 
     expect(wrapper.attrs).toEqual({ hidden: 'true' });
+  });
+
+  it('falls back to the direct parent when contentWrapperProps replaces the variant class', () => {
+    const wrapper = fakeEl(['custom-content']);
+    wrapper.attrs.hidden = 'true';
+
+    runScript({
+      cookie: 'builder.tests.content1=v1',
+      args: ['v1', 'content1', false],
+      ancestors: [wrapper],
+    });
+
+    expect(wrapper.attrs).toEqual({});
   });
 });
