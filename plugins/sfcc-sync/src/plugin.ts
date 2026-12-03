@@ -137,6 +137,7 @@ Builder.register('model.action', {
       webhooks.splice(webhookIndex, 1);
       try {
         await saveModelWebhooks(model.id, webhooks);
+        model.webhooks = webhooks;
       } catch (e) {
         console.error('error removing SFCC webhook', e);
         appState.snackBar.show('Error removing SFCC webhook, check console');

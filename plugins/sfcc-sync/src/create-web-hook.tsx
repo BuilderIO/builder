@@ -18,5 +18,6 @@ export const createWebhook = async (model: any) => {
 
   const webhooks = JSON.parse(JSON.stringify(model.webhooks || []));
   await saveModelWebhooks(model.id, [...webhooks, newWebhook]);
+  model.webhooks = [...webhooks, newWebhook];
   appState.snackBar.show('SFCC webhook saved');
 };
