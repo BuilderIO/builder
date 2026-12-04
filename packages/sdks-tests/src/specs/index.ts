@@ -34,6 +34,7 @@ import { JS_CODE_CONTENT } from './js-code.js';
 import { JS_CODE_CONTEXT_CONTENT, JS_CODE_CONTEXT_HTTP_CONTENT } from './js-code-context.js';
 import { JS_CONTENT_IS_BROWSER } from './js-content-is-browser.js';
 import { CONTENT as linkUrl } from './link-url.js';
+import { CONTENT as blockEmptyHref } from './block-empty-href.js';
 import { CONTENT as nestedSymbols } from './nested-symbols.js';
 import { REACTIVE_STATE_CONTENT } from './reactive-state.js';
 import { LARGE_REACTIVE_STATE_CONTENT } from './large-reactive-state.js';
@@ -153,6 +154,7 @@ export const PAGES: Record<string, Page> = {
   '/symbol-bindings': { content: symbolBindings },
   '/symbol-with-locale': { content: symbolWithLocale },
   '/link-url': { content: linkUrl },
+  '/block-empty-href': { content: blockEmptyHref },
   '/symbol-with-input-binding': { content: symbolWithInputBinding },
   '/content-bindings': { content: contentBindings },
   '/content-input-bindings': { content: contentInputBindings, isGen1VisualEditingTest: true },

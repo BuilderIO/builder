@@ -90,8 +90,10 @@ export class Dynamic${capitalize(tagName)} {
           this._listenerFns.get(key)!();
         }
         this._listenerFns.set(key, this.renderer.listen(el, key.replace('on', '').toLowerCase(), target[key]));
+      } else if (target[key] == null) {
+        this.renderer.removeAttribute(el, key);
       } else {
-        this.renderer.setAttribute(el, key, target[key] ?? '');
+        this.renderer.setAttribute(el, key, target[key]);
       }
     });
   }
@@ -276,8 +278,10 @@ export default class DynamicRenderer {
             }
             const eventType = key.replace('on', '').toLowerCase();
             this._listenerFns.set(key, this.renderer.listen(el, eventType, attributes[key]));
+          } else if (attributes[key] == null) {
+            this.renderer.removeAttribute(el, key);
           } else {
-            this.renderer.setAttribute(el, key, attributes[key] ?? '');
+            this.renderer.setAttribute(el, key, attributes[key]);
           }
         });
       }
