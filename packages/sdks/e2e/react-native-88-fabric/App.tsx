@@ -18,7 +18,7 @@ import {
 /**
  * Minimal native-only harness for the React Native SDK on the New Architecture (RN 0.82+ is Fabric-only).
  *
- * Open a mock page with a deep link: `rn83fabric://<pathname>`, e.g. `rn83fabric://columns`,
+ * Open a mock page with a deep link: `rn88fabric://<pathname>`, e.g. `rn88fabric://columns`,
  * or tap one of the buttons at the top.
  */
 
@@ -48,7 +48,7 @@ const archInfo = () => {
   ].join(' ');
 };
 
-const pathFromUrl = (url: string | null): string | undefined => {
+const pathFromUrl = (url: string | null | undefined): string | undefined => {
   if (!url) return undefined;
   const match = url.match(/^[a-z0-9+.-]+:\/\/(.*)$/i);
   if (!match) return undefined;

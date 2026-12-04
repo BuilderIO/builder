@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "react-native-83-fabric",
-    "slug": "react-native-83-fabric",
+    "name": "react-native-88-fabric",
+    "slug": "react-native-88-fabric",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "rn83fabric",
+    "scheme": "rn88fabric",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "io.builder.e2e.rn83fabric"
+      "bundleIdentifier": "io.builder.e2e.rn88fabric"
     },
     "android": {
-      "package": "io.builder.e2e.rn83fabric"
+      "package": "io.builder.e2e.rn88fabric"
     }
   }
 }
