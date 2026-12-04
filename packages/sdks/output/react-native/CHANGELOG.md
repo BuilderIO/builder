@@ -1,5 +1,11 @@
 # Builder.io React Native SDK Changelog (@builder.io/sdk-react-native)
 
+## 5.4.11
+
+### Patch Changes
+
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
 ## 5.4.10
 
 ### Patch Changes
