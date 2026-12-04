@@ -204,29 +204,6 @@ const initializeSmartlingPlugin = async () => {
   const copySmartlingLocales = settings?.get('copySmartlingLocales');
   
   
-  // Update model template and model exists
-  const existingModel = getTranslationModel();
-  if (existingModel) {
-    // Builder adds this key when it fires the webhook; it only has to exist.
-    await appState.globalState.getPluginPrivateKey(pkg.name);
-    const updatedTemplate = getTranslationModelTemplate(appState.user.apiKey, pkg.name);
-
-    const currentWebhook = existingModel.webhooks?.[0];
-    const newWebhook = updatedTemplate.webhooks[0];
-
-    // Older webhooks stored a copy of the private key in an Authorization header. Replace them so
-    // the key no longer lives on the model.
-    const urlChanged = currentWebhook?.url !== newWebhook.url;
-    const hasStoredKey = Boolean(
-      currentWebhook?.customHeaders?.some((header: any) => header.name === 'Authorization')
-    );
-
-    if (urlChanged || hasStoredKey) {
-      // Update the existing model with new webhook configuration
-      existingModel.webhooks = updatedTemplate.webhooks;
-    }
-  }
-  
   registerEditorOnLoad(({ safeReaction }) => {
     
     safeReaction(
