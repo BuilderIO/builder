@@ -18,7 +18,7 @@ registerCommercePlugin(
         name: 'secretKey',
         friendlyName: 'Application Secret',
         helperText: `Get your application secret from "{{account name}}.myvtex.com/admin/mykeys" and copy the application secret, or generate a new one if you don't have keys configured `,
-        type: 'string',
+        type: 'password',
         required: true,
       },
       {
@@ -34,22 +34,33 @@ registerCommercePlugin(
   settings => {
     const basicCache = new Map();
 
-    const secretKey = settings.get('secretKey');
-    const accessKey = settings.get('accessKey');
-    const accountName = settings.get('accountName');
-    const environment = 'vtexcommercestable';
+    // The application key and secret stay on the server: by-id reads go through the public
+    // plugin proxy and handle and search lookups through its authenticated POST route.
+    const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+      pkg.name
+    )}&apiKey=${appState.user.apiKey}`;
+    const byIdUrl = (resource: 'product' | 'category', id: string) =>
+      `${proxyUrl}&resource=${resource}&id=${encodeURIComponent(id)}`;
 
-    const baseUrl = (url: string) => {
-      const endUrl = `https://${accountName}.${environment}.com.br/${url}`;
-      return `${appState.config.apiRoot()}/api/v1/proxy-api?url=${encodeURIComponent(endUrl)}`;
+    const readJson = async (res: Response) => {
+      const data = await res.json();
+      if (!res.ok) {
+        appState.snackBar.show(`Error loading from Vtex, check console for details`, 15000);
+        throw new Error(data?.message || `Vtex request failed (${res.status})`);
+      }
+      return data;
     };
-
-    const headers = {
-      'X-VTEX-API-AppToken': secretKey,
-      'X-VTEX-API-AppKey': accessKey,
-      Accept: 'application/json; charset=utf-8',
-      'Content-Type': 'application/json',
-    };
+    const getById = (resource: 'product' | 'category', id: string) =>
+      fetch(byIdUrl(resource, id)).then(readJson);
+    const lookup = (
+      resource: 'product' | 'category',
+      query: { handle: string } | { search: string }
+    ) =>
+      fetch(proxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...appState.user.authHeaders },
+        body: JSON.stringify({ resource, ...query }),
+      }).then(readJson);
 
     const transformProduct = (product: any) => ({
       ...product,
@@ -76,32 +87,18 @@ registerCommercePlugin(
           // https://{accountName}.{environment}.com.br/api/catalog/pvt/product/productId
           const product =
             basicCache.get(key) ||
-            (await fetch(baseUrl(`api/catalog/pvt/product/${id}`), { headers })
-              .then(res => res.json())
-              .then(transformProduct));
+            (await getById('product', id).then(transformProduct));
           basicCache.set(key, product);
           return product;
         },
 
         async findByHandle(handle: string) {
-          const response = await fetch(
-            baseUrl(`api/catalog_system/pub/products/search/${handle}/p`),
-            {
-              headers,
-            }
-          ).then(res => res.json());
+          const response = await lookup('product', { handle });
           const product = response.map(transformProduct)[0];
           return product;
         },
         async search(search: string) {
-          const response: any = await fetch(
-            baseUrl(`/buscaautocomplete?productNameContains=${search}`),
-            {
-              headers,
-            }
-          ).then(res => {
-            return res.json();
-          });
+          const response: any = await lookup('product', { search });
           return response.itemsReturned.map(transformProduct) as Resource[];
         },
 
@@ -109,11 +106,12 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request' as const,
             request: {
-              url: baseUrl(`api/catalog/pvt/product/${id}`),
-              headers,
+              url: byIdUrl('product', id),
+              method: 'GET',
             },
             options: {
               product: id,
+              pluginId: pkg.name,
             },
           };
         },
@@ -124,32 +122,18 @@ registerCommercePlugin(
           // https://{accountName}.{environment}.com.br/api/catalog/pvt/category/categoryId
           const category =
             basicCache.get(key) ||
-            (await fetch(baseUrl(`api/catalog/pvt/category/${id}`), { headers })
-              .then(res => res.json())
-              .then(transformProduct));
+            (await getById('category', id).then(transformProduct));
           basicCache.set(key, category);
           return category;
         },
 
         async findByHandle(handle: string) {
-          const response = await fetch(
-            baseUrl(`api/catalog_system/pub/categories/search/${handle}/p`),
-            {
-              headers,
-            }
-          ).then(res => res.json());
+          const response = await lookup('category', { handle });
           const category = response.map(transformProduct)[0];
           return category;
         },
         async search(search: string) {
-          const response: any = await fetch(
-            baseUrl(`/buscaautocomplete?categoryNameContains=${search}`),
-            {
-              headers,
-            }
-          ).then(res => {
-            return res.json();
-          });
+          const response: any = await lookup('category', { search });
 
           // TODO: figure out how to search without this hack
           const categories = await Promise.all(
@@ -166,11 +150,12 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request' as const,
             request: {
-              url: baseUrl(`api/catalog/pvt/category/${id}`),
-              headers,
+              url: byIdUrl('category', id),
+              method: 'GET',
             },
             options: {
               category: id,
+              pluginId: pkg.name,
             },
           };
         },
