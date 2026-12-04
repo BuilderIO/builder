@@ -84,6 +84,7 @@ export class Dynamic${capitalize(tagName)} {
   setAttributes(el: any, value: any, changes?: any) {
     if (!el) return;
     const target = changes ? changes : value;
+    if (!target) return;
     Object.keys(target).forEach((key) => {
       if (key.startsWith('on')) {
         if (this._listenerFns.has(key)) {
@@ -97,10 +98,14 @@ export class Dynamic${capitalize(tagName)} {
   }
   ngAfterViewInit() {
     this.setAttributes(this.v()?.nativeElement, this.attributes());
+    this.setAttributes(this.v()?.nativeElement, this.actionAttributes());
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes.attributes) {
       this.setAttributes(this.v()?.nativeElement, this.attributes(), changes.attributes.currentValue);
+    }
+    if (changes.actionAttributes) {
+      this.setAttributes(this.v()?.nativeElement, this.actionAttributes(), changes.actionAttributes.currentValue);
     }
   }
   ngOnDestroy() {
@@ -254,6 +259,13 @@ export default class DynamicRenderer {
           this._element = this.renderer.createElement(this.tagName());
           this.renderer.appendChild(this.hostRef.nativeElement, this._element);
           this.setAttributes(this._element, this.attributes());
+          this.setAttributes(this._element, this.actionAttributes());
+        }
+      }
+
+      ngOnChanges(changes: SimpleChanges) {
+        if (this._element && changes.actionAttributes) {
+          this.setAttributes(this._element, changes.actionAttributes.currentValue);
         }
       }
 
