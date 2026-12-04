@@ -4,40 +4,6 @@ import pkg from '../package.json';
 import { createRequestBuilder } from '@commercetools/api-request-builder';
 import appState from '@builder.io/app-context';
 
-const getToken = async (options: {
-  clientId: string;
-  secret: string;
-  authUrl: string;
-  projectKey: string;
-  scopes?: string;
-}) => {
-  try {
-    const { authUrl, clientId, secret, projectKey, scopes } = options;
-    const response = await fetch(
-      `${authUrl}/oauth/token?grant_type=client_credentials&scope=${
-        scopes || `view_products:${projectKey}`
-      }`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: `Basic ${btoa(`${clientId}:${secret}`)}`,
-        },
-      }
-    ).then(res => res.json());
-
-    return response;
-  } catch (error) {
-    console.error(error);
-    appState.snackBar.show(
-      `Error authenticating with CommerceTools, check console for details`,
-      15000
-    );
-
-    throw error;
-  }
-};
-
 registerCommercePlugin(
   {
     name: 'Commercetools',
@@ -80,17 +46,37 @@ registerCommercePlugin(
     ctaText: `Connect your Commercetools API`,
   },
   async (settings: any): Promise<CommerceAPIOperations> => {
-    const clientId = settings.get('clientId');
-    const secret = settings.get('secret');
-    const scopes = settings.get('scopes');
     const projectKey = settings.get('projectKey');
-    const authUrl = new URL(settings.get('authUrl')).origin;
     const apiUrl = new URL(settings.get('apiUrl')).origin;
     const locale = settings.get('locale') || 'en-US';
-    const token = await getToken({ authUrl, projectKey, clientId, secret, scopes });
-    const headers = {
-      Authorization: `${token.token_type} ${token.access_token}`,
+    // The client secret stays on the server: by-id reads go through the public plugin proxy and
+    // handle and search lookups through its authenticated POST route.
+    const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+      pkg.name
+    )}&apiKey=${appState.user.apiKey}`;
+    const readJson = async (res: Response) => {
+      const data = await res.json();
+      if (!res.ok) {
+        appState.snackBar.show(
+          `Error loading from Commercetools, check console for details`,
+          15000
+        );
+        throw new Error(data?.message || `Commercetools request failed (${res.status})`);
+      }
+      return data;
     };
+    const getById = (path: string) =>
+      fetch(
+        `${proxyUrl}&request=${encodeURIComponent(
+          JSON.stringify({ url: `${apiUrl}${path}`, method: 'GET' })
+        )}`
+      ).then(readJson);
+    const lookup = (resource: 'products' | 'categories', where?: string) =>
+      fetch(proxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...appState.user.authHeaders },
+        body: JSON.stringify({ resource, where }),
+      }).then(readJson);
 
     const transform = (resource: any) => ({
       ...resource,
@@ -108,39 +94,24 @@ registerCommercePlugin(
       product: {
         async findById(id: string): Promise<Resource> {
           const requestBuilder = createRequestBuilder({ projectKey });
-          let request = requestBuilder.products.byId(id);
-          const product = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          }).then(res => res.json());
+          const product = await getById(requestBuilder.products.byId(id).build());
           return transform(product);
         },
 
         async findByHandle(handle: string): Promise<Resource> {
-          const requestBuilder = createRequestBuilder({ projectKey });
-          let request = requestBuilder.products.where(
+          const product = await lookup(
+            'products',
             `masterData(current(slug(${locale}="${handle}")))`
-          );
-          const product = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          })
-            .then(res => res.json())
-            .then(res => res.results[0]);
+          ).then(res => res.results[0]);
           return product && transform(product);
         },
         async search(search: string): Promise<Resource[]> {
-          const requestBuilder = createRequestBuilder({ projectKey });
-          let request = requestBuilder.products;
-          if (search) {
-            request = request.where(
-              `masterData(current(slug(${locale}="${search}") or name(${locale}="${search}")))`
-            );
-          }
-
-          const results = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          })
-            .then(res => res.json())
-            .then(res => res.results.map((product: any) => transform(product)));
+          const where = search
+            ? `masterData(current(slug(${locale}="${search}") or name(${locale}="${search}")))`
+            : undefined;
+          const results = await lookup('products', where).then(res =>
+            res.results.map((product: any) => transform(product))
+          );
           return results;
         },
         getRequestObject(id: string): BuilderRequest {
@@ -164,35 +135,23 @@ registerCommercePlugin(
       category: {
         async findById(id: string): Promise<Resource> {
           const requestBuilder = createRequestBuilder({ projectKey });
-          let request = requestBuilder.categories.byId(id);
-          const product = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          }).then(res => res.json());
-          return transform(product);
+          const category = await getById(requestBuilder.categories.byId(id).build());
+          return transform(category);
         },
 
         async findByHandle(handle: string): Promise<Resource> {
-          const requestBuilder = createRequestBuilder({ projectKey });
-          const request = requestBuilder.categories.where(`slug(${locale}="${handle}")`);
-          const category = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          })
-            .then(res => res.json())
-            .then(res => res.results[0]);
+          const category = await lookup('categories', `slug(${locale}="${handle}")`).then(
+            res => res.results[0]
+          );
           return category && transform(category);
         },
         async search(search: string): Promise<Resource[]> {
-          const requestBuilder = createRequestBuilder({ projectKey });
-          let request = requestBuilder.categories;
-          if (search) {
-            request = request.where(`slug(${locale}="${search}") or name(${locale}="${search}")`);
-          }
-
-          const results = await fetch(`${apiUrl}${request.build()}`, {
-            headers,
-          })
-            .then(res => res.json())
-            .then(res => res.results.map((product: any) => transform(product)));
+          const where = search
+            ? `slug(${locale}="${search}") or name(${locale}="${search}")`
+            : undefined;
+          const results = await lookup('categories', where).then(res =>
+            res.results.map((category: any) => transform(category))
+          );
           return results;
         },
         getRequestObject(id: string): BuilderRequest {
