@@ -241,4 +241,20 @@ describe('Component Registration and Serialization', () => {
 
     expect(result).toMatchSnapshot();
   });
+
+  test('serializeComponentInfo keeps childRequirements on uiBlocks inputs', () => {
+    const childRequirements = {
+      message: 'The header slot only accepts Buttons',
+      component: 'Button',
+      query: { 'component.name': { $in: ['Button'] } },
+    };
+    const mockComponentInfo: ComponentInfo = {
+      name: 'SlotComponent',
+      inputs: [{ name: 'header', type: 'uiBlocks', childRequirements }],
+    };
+
+    const result = serializeIncludingFunctions(mockComponentInfo);
+
+    expect(result.inputs[0].childRequirements).toEqual(childRequirements);
+  });
 });

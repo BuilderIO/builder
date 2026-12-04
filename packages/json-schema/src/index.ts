@@ -125,6 +125,12 @@ export interface Input {
      */
     message: string;
   };
+  /** For `uiBlocks` inputs, restrict which blocks can be placed in this slot */
+  childRequirements?: {
+    message: string;
+    component?: string;
+    query?: any;
+  };
   advanced?: boolean;
   onChange?: Function | string;
   code?: boolean;
