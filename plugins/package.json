@@ -1,0 +1,10 @@
+{
+  "name": "builder-plugins",
+  "private": true,
+  "description": "Changesets root for the standalone plugins. Nothing is installed from here; each plugin keeps its own lockfile.",
+  "workspaces": [
+    "*",
+    "!example-*",
+    "!shopify-demo"
+  ]
+}
