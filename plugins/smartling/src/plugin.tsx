@@ -173,11 +173,10 @@ Builder.register('plugin', {
     },
   ],
   onSave: async actions => {
-    const pluginPrivateKey = await appState.globalState.getPluginPrivateKey(pkg.name);
+    // Builder adds this key when it fires the webhook; it only has to exist.
+    await appState.globalState.getPluginPrivateKey(pkg.name);
     if (!getTranslationModel()) {
-      actions.addModel(
-        getTranslationModelTemplate(pluginPrivateKey, appState.user.apiKey, pkg.name) as any
-      );
+      actions.addModel(getTranslationModelTemplate(appState.user.apiKey, pkg.name) as any);
     }
   },
   ctaText: `Save plugin settings`,
@@ -204,33 +203,6 @@ const initializeSmartlingPlugin = async () => {
   const settings = pluginSettings;
   const copySmartlingLocales = settings?.get('copySmartlingLocales');
   
-  
-  // Update model template and model exists
-  const existingModel = getTranslationModel();
-  if (existingModel) {
-    const pluginPrivateKey = await appState.globalState.getPluginPrivateKey(pkg.name);
-    const updatedTemplate = getTranslationModelTemplate(
-      pluginPrivateKey, 
-      appState.user.apiKey, 
-      pkg.name
-    );
-    
-    const currentWebhook = existingModel.webhooks?.[0];
-    const newWebhook = updatedTemplate.webhooks[0];
-    const getAuthHeader = (webhook: any) =>
-      webhook?.customHeaders?.find((header: any) => header.name === 'Authorization')?.value;
-
-    // The webhook keeps its own copy of the private key, so a rotated or deactivated key 401s
-    // job-publish-hook until the header is rewritten.
-    const urlChanged = currentWebhook?.url !== newWebhook.url;
-    const keyChanged =
-      Boolean(pluginPrivateKey) && getAuthHeader(currentWebhook) !== getAuthHeader(newWebhook);
-
-    if (urlChanged || keyChanged) {
-      // Update the existing model with new webhook configuration
-      existingModel.webhooks = updatedTemplate.webhooks;
-    }
-  }
   
   registerEditorOnLoad(({ safeReaction }) => {
     
@@ -724,9 +696,31 @@ const initializeSmartlingPlugin = async () => {
       async onClick(localTranslationJob) {
         const translationModel = getTranslationModel();
         appState.globalState.showGlobalBlockingLoading();
-        await api.applyTranslation(localTranslationJob.id, translationModel.name);
+        const result = await api.applyTranslation(localTranslationJob.id, translationModel.name);
         appState.globalState.hideGlobalBlockingLoading();
-        appState.snackBar.show('Done!');
+        const notReady: { fileUri: string; locales: string[] }[] = result?.notReady || [];
+        const statusUnavailable: string[] = result?.statusUnavailable || [];
+        const notes: string[] = [];
+        if (notReady.length) {
+          const localeCount = new Set(
+            notReady.reduce<string[]>((all, file) => all.concat(file.locales), [])
+          ).size;
+          notes.push(
+            `${notReady.length} file(s) (${localeCount} locale(s)) are not yet complete in Smartling`
+          );
+        }
+        if (statusUnavailable.length) {
+          notes.push(
+            `couldn't check Smartling status for ${statusUnavailable.length} file(s), please try again`
+          );
+        }
+        const noneApplied = result?.appliedCount === 0;
+        if (notes.length || noneApplied) {
+          const lead = noneApplied ? 'No translations applied' : 'Applied available translations';
+          appState.snackBar.show(notes.length ? `${lead}. ${notes.join('; ')}.` : `${lead}.`);
+        } else {
+          appState.snackBar.show('Done!');
+        }
       },
     });
 

@@ -24,4 +24,12 @@ describe('Raw:Img', () => {
   it('prefers altText input over legacy alt', () => {
     expect(render({ altText: 'new', attributes: { alt: 'legacy' } })).toContain('alt="new"');
   });
+
+  it('renders an empty alt attribute when no alt text is provided', () => {
+    expect(render({})).toContain('alt=""');
+  });
+
+  it('preserves an explicitly empty altText input over legacy alt', () => {
+    expect(render({ altText: '', attributes: { alt: 'legacy' } })).toContain('alt=""');
+  });
 });

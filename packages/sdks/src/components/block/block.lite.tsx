@@ -15,6 +15,7 @@ import type {
   RegisteredComponents,
 } from '../../context/types.js';
 import { getBlockComponentOptions } from '../../functions/get-block-component-options.js';
+import { getBlockTag } from '../../functions/get-block-tag.js';
 import { getProcessedBlock } from '../../functions/get-processed-block.js';
 import { isPreviewing } from '../../server-index.js';
 import type { BuilderBlock } from '../../types/builder-block.js';
@@ -151,10 +152,9 @@ export default function Block(props: BlockProps) {
       return useTarget({
         /**
          * `tagName` will always be an HTML element. In the future, we might't map those to the right React Native components
-         * For now, we just use `View` for all of them.
-         * eslint-disable-next-line @typescript-eslint/ban-ts-comment
-         * @ts-ignore */
-        reactNative: View,
+         * For now, we use `View` (or `Pressable` for blocks with a click action on native), see `getBlockTag`.
+         */
+        reactNative: getBlockTag(state.processedBlock),
         angular: shouldUseDiv ? DynamicDiv : props.block.tagName || DynamicDiv,
         default: shouldUseDiv ? 'div' : props.block.tagName || 'div',
       });
@@ -227,7 +227,11 @@ export default function Block(props: BlockProps) {
       });
 
       const componentRefProps: ComponentProps = {
-        blockChildren: state.processedBlock.children ?? [],
+        blockChildren:
+          state.blockComponent?.name === 'Builder:Accordion' &&
+          state.processedBlock.component?.options?.useChildrenForItems
+            ? []
+            : state.processedBlock.children ?? [],
         componentRef: state.blockComponent?.component,
         componentOptions: {
           ...getBlockComponentOptions(

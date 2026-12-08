@@ -335,3 +335,139 @@ export const ACCORDION_WITH_NO_DETAIL = {
     })),
   },
 };
+
+const accordionTextBlock = (id: string, text: string, binding?: string) => ({
+  '@type': '@builder.io/sdk:Element',
+  '@version': 2,
+  id,
+  component: { name: 'Text', options: { text } },
+  ...(binding ? { bindings: { 'component.options.text': binding } } : {}),
+});
+
+const accordionChildItem = (id: string, titleText: string, detailText: string, repeat?: any) => ({
+  '@type': '@builder.io/sdk:Element',
+  '@version': 2,
+  id,
+  ...(repeat ? { repeat } : {}),
+  children: [
+    {
+      '@type': '@builder.io/sdk:Element',
+      '@version': 2,
+      id: `${id}-title`,
+      children: [accordionTextBlock(`${id}-title-text`, titleText, repeat && 'state.fruit')],
+    },
+    {
+      '@type': '@builder.io/sdk:Element',
+      '@version': 2,
+      id: `${id}-detail`,
+      children: [
+        accordionTextBlock(`${id}-detail-text`, detailText, repeat && '`Inside ${state.fruit}`'),
+      ],
+    },
+  ],
+});
+
+export const ACCORDION_USE_CHILDREN_FOR_ITEMS = {
+  ...ACCORDION,
+  query: [
+    {
+      '@type': '@builder.io/core:Query',
+      property: 'urlPath',
+      operator: 'is',
+      value: '/accordion-use-children-for-items',
+    },
+  ],
+  data: {
+    ...ACCORDION.data,
+    state: { fruits: ['Apple', 'Banana'] },
+    blocks: [
+      {
+        '@type': '@builder.io/sdk:Element',
+        '@version': 2,
+        id: 'builder-accordion-children',
+        component: {
+          name: 'Builder:Accordion',
+          options: { useChildrenForItems: true, items: [] },
+        },
+        children: [
+          accordionChildItem('static-item', 'Static', 'Inside Static'),
+          accordionChildItem('repeat-item', 'fruit', 'Inside fruit', {
+            collection: 'state.fruits',
+            itemName: 'fruit',
+          }),
+        ],
+      },
+    ],
+  },
+};
+
+const accordionButton = (id: string, text: string, click: string) => ({
+  '@type': '@builder.io/sdk:Element',
+  '@version': 2,
+  id,
+  actions: { click },
+  component: { name: 'Core:Button', options: { text } },
+});
+
+const accordionCounter = {
+  '@type': '@builder.io/sdk:Element',
+  '@version': 2,
+  id: 'accordion-counter',
+  component: { name: 'Text', options: { text: 'Count: 0' } },
+  bindings: { 'component.options.text': '`Count: ${state.count || 0}`' },
+};
+
+const accordionChildrenVariant = (
+  urlPath: string,
+  options: Record<string, unknown>,
+  state: Record<string, unknown>,
+  extraBlocks: unknown[]
+) => {
+  const [accordion] = ACCORDION_USE_CHILDREN_FOR_ITEMS.data.blocks;
+  return {
+    ...ACCORDION_USE_CHILDREN_FOR_ITEMS,
+    query: [
+      {
+        '@type': '@builder.io/core:Query',
+        property: 'urlPath',
+        operator: 'is',
+        value: urlPath,
+      },
+    ],
+    data: {
+      ...ACCORDION_USE_CHILDREN_FOR_ITEMS.data,
+      state,
+      blocks: [
+        {
+          ...accordion,
+          component: {
+            ...accordion.component,
+            options: { ...accordion.component.options, ...options },
+          },
+        },
+        ...extraBlocks,
+      ],
+    },
+  };
+};
+
+export const ACCORDION_USE_CHILDREN_FOR_ITEMS_STATE_CHANGE = accordionChildrenVariant(
+  '/accordion-use-children-for-items-state-change',
+  {},
+  { fruits: ['Apple', 'Banana'], count: 0 },
+  [accordionButton('bump', 'Bump', 'state.count = (state.count || 0) + 1'), accordionCounter]
+);
+
+export const ACCORDION_USE_CHILDREN_FOR_ITEMS_ONE_AT_A_TIME = accordionChildrenVariant(
+  '/accordion-use-children-for-items-one-at-a-time',
+  { oneAtATime: true },
+  { fruits: ['Apple', 'Banana'] },
+  []
+);
+
+export const ACCORDION_USE_CHILDREN_FOR_ITEMS_ASYNC_COLLECTION = accordionChildrenVariant(
+  '/accordion-use-children-for-items-async-collection',
+  {},
+  { count: 0 },
+  [accordionButton('load', 'Load', 'state.fruits = ["Apple", "Banana"]'), accordionCounter]
+);

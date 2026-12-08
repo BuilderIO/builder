@@ -1,5 +1,26 @@
 # Builder.io Next.js SDK Changelog (@builder.io/sdk-react-nextjs)
 
+## 0.26.11
+
+### Patch Changes
+
+- 81748a2: Fix SSR A/B test variants staying hidden on Angular until the app re-rendered. The variant visibility script now finds its variant wrapper by class instead of `parentElement`, which in Angular is the `<inlined-script>` host.
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
+## 0.26.10
+
+### Patch Changes
+
+- e90b9da: Faster check for personalization containers on each `<Content>`: the content walk no longer allocates an array for every object, which was about 2.5× slower on pages with large component options.
+- 342728c: Fix Accordion `useChildrenForItems` remounting open items on unrelated state changes (visible in Solid) by keeping the computed items stable until their inputs change.
+
+## 0.26.9
+
+### Patch Changes
+
+- 5b012fd: Prevent prototype pollution through `__proto__`, `constructor` and `prototype` in edge runtime state access
+- 5461f93: Fix Accordion `useChildrenForItems` so static and repeated child blocks render as accordion items with the correct repeat context, without rendering the raw children a second time.
+
 ## 0.26.8
 
 ### Patch Changes

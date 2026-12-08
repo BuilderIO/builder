@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "react-native-88-fabric",
+    "slug": "react-native-88-fabric",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "rn88fabric",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "io.builder.e2e.rn88fabric"
+    },
+    "android": {
+      "package": "io.builder.e2e.rn88fabric"
+    }
+  }
+}

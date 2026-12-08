@@ -1,5 +1,24 @@
 # Builder.io React Native SDK Changelog (@builder.io/sdk-react-native)
 
+## 5.4.11
+
+### Patch Changes
+
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
+## 5.4.10
+
+### Patch Changes
+
+- 342728c: Fix Accordion `useChildrenForItems` remounting open items on unrelated state changes (visible in Solid) by keeping the computed items stable until their inputs change.
+
+## 5.4.9
+
+### Patch Changes
+
+- 5b012fd: Prevent prototype pollution through `__proto__`, `constructor` and `prototype` in edge runtime state access
+- 5461f93: Fix Accordion `useChildrenForItems` so static and repeated child blocks render as accordion items with the correct repeat context, without rendering the raw children a second time.
+
 ## 5.4.8
 
 ### Patch Changes

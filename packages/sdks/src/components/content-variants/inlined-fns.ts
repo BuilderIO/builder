@@ -142,7 +142,14 @@ function updateVariantVisibility(
   const cookieName = `builder.tests.${defaultContentId}`;
   const winningVariant = getCookie(cookieName);
 
-  const parentDiv = document.currentScript?.parentElement;
+  /**
+   * The script is rendered inside the variant wrapper, but not always as its direct child
+   * (Angular wraps it in an `<inlined-script>` host), so look the wrapper up by its variant class.
+   * `contentWrapperProps.className` can replace that class, so fall back to the direct parent.
+   */
+  const parentDiv =
+    document.currentScript?.closest(`.variant-${variantContentId}`) ||
+    document.currentScript?.parentElement;
 
   const isDefaultContent = variantContentId === defaultContentId;
   const isWinningVariant = winningVariant === variantContentId;

@@ -64,6 +64,9 @@ export default function ImgComponent(props: ImgProps) {
         [getClassPropName()]: `builder-raw-img ${props.attributes[getClassPropName()] || ''}`,
       } as Record<string, any>;
       delete attrs.style;
+      if (useTarget({ reactNative: false, default: true })) {
+        delete attrs.alt;
+      }
 
       return attrs;
     },
@@ -73,7 +76,10 @@ export default function ImgComponent(props: ImgProps) {
     <img
       loading="lazy"
       key={(isEditing() && props.imgSrc) || 'default-key'}
-      alt={props.altText}
+      alt={useTarget({
+        reactNative: props.altText,
+        default: props.attributes?.alt ?? props.altText ?? '',
+      })}
       title={props.title}
       src={props.imgSrc || props.image}
       {...state.imgAttrs}

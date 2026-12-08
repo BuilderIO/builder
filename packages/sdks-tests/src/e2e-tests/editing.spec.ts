@@ -830,8 +830,13 @@ test.describe('Visual Editing', () => {
       });
       await page.frameLocator('iframe').getByText('add to middle').waitFor();
 
-      const topTextBlockBox = await page.frameLocator('iframe').getByText('text 1').boundingBox();
-      const endTextBlockBox = await page.frameLocator('iframe').getByText('text 2').boundingBox();
+      const topTextBlock = page.frameLocator('iframe').getByText('text 1');
+      const endTextBlock = page.frameLocator('iframe').getByText('text 2');
+      await expect(topTextBlock).toBeVisible();
+      await expect(endTextBlock).toBeVisible();
+
+      const topTextBlockBox = await topTextBlock.boundingBox();
+      const endTextBlockBox = await endTextBlock.boundingBox();
       const middleTextBlockBox = await page
         .frameLocator('iframe')
         .getByText('add to middle')

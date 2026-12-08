@@ -6,8 +6,12 @@ import {
   useStore,
   useTarget,
 } from '@builder.io/mitosis';
+import { getRepeatItemData } from '../../components/block/block.helpers.js';
+import RepeatedBlock from '../../components/block/components/repeated-block.lite.jsx';
 import Blocks from '../../components/blocks/index.js';
+import type { BuilderContextInterface } from '../../context/types.js';
 import { camelToKebabCase } from '../../functions/camel-to-kebab-case.js';
+import type { BuilderBlock } from '../../types/builder-block.js';
 import type { Dictionary } from '../../types/typescript.js';
 import type { AccordionProps } from './accordion.types.js';
 import { convertOrderNumberToString } from './helpers.js';
@@ -18,9 +22,88 @@ useMetadata({
   },
 });
 
+type ItemToRender = {
+  title: BuilderBlock[];
+  detail: BuilderBlock[];
+  repeatContext: BuilderContextInterface;
+};
+
 export default function Accordion(props: AccordionProps) {
   const state = useStore({
     open: [] as number[],
+    /**
+     * Children mode rebuilds the list from `builderBlock.children`, which creates new item and
+     * `repeatContext` objects on every read. Cache it so unrelated state changes keep the same
+     * items (and thus keep open details mounted), same trick as `_processedBlock` in block.lite.tsx.
+     */
+    _itemsCache: {
+      value: null as ItemToRender[] | null,
+      deps: [] as unknown[],
+    },
+    get itemsToRender(): ItemToRender[] {
+      if (!props.useChildrenForItems) {
+        return (props.items || []) as ItemToRender[];
+      }
+      const result: ItemToRender[] = [];
+      (props.builderBlock?.children || []).forEach((child: BuilderBlock) => {
+        const repeated = getRepeatItemData({
+          block: child,
+          context: props.builderContext.value,
+        });
+        const entries = repeated
+          ? repeated.map((data) => ({
+              block: data.block,
+              repeatContext: data.context,
+            }))
+          : child.repeat?.collection
+            ? []
+            : [{ block: child, repeatContext: props.builderContext.value }];
+        entries.forEach((entry) => {
+          const [title, detail] = entry.block.children || [];
+          result.push({
+            title: title ? [title] : [],
+            detail: detail ? [detail] : [],
+            repeatContext: entry.repeatContext,
+          });
+        });
+      });
+      // Items are identified by the children, the state objects and each repeated `$item`.
+      const deps: unknown[] = [
+        props.builderBlock?.children,
+        props.builderContext.value.rootState,
+        props.builderContext.value.localState,
+        ...result.map((item) => item.repeatContext.localState?.$item),
+      ];
+      useTarget({
+        svelte: () => {},
+        vue: () => {},
+        angular: () => {},
+        qwik: () => {},
+
+        // @ts-expect-error: missing return value
+        default: () => {
+          const cached = state._itemsCache;
+          if (
+            cached.value &&
+            cached.deps.length === deps.length &&
+            cached.deps.every((dep, index) => dep === deps[index])
+          ) {
+            return cached.value;
+          }
+        },
+      });
+      useTarget({
+        svelte: () => {},
+        vue: () => {},
+        angular: () => {},
+        qwik: () => {},
+        default: () => {
+          state._itemsCache.value = result;
+          state._itemsCache.deps = deps;
+        },
+      });
+      return result;
+    },
     get onlyOneAtATime() {
       return Boolean(props.grid || props.oneAtATime);
     },
@@ -171,7 +254,7 @@ export default function Accordion(props: AccordionProps) {
 
   return (
     <div class="builder-accordion" style={state.accordionStyles}>
-      <For each={props.items}>
+      <For each={state.itemsToRender}>
         {(item, index) => (
           <Fragment key={index}>
             <div
@@ -194,28 +277,70 @@ export default function Accordion(props: AccordionProps) {
               data-index={index}
               onClick={() => state.onClick(index)}
             >
-              <Blocks
-                blocks={item.title}
-                path={`items.${index}.title`}
-                parent={props.builderBlock.id}
-                context={props.builderContext}
-                registeredComponents={props.builderComponents}
-                linkComponent={props.builderLinkComponent}
-              />
+              <Show
+                when={item.repeatContext}
+                else={
+                  <Blocks
+                    blocks={item.title}
+                    path={
+                      props.useChildrenForItems
+                        ? undefined
+                        : `items.${index}.title`
+                    }
+                    parent={props.builderBlock.id}
+                    context={props.builderContext}
+                    registeredComponents={props.builderComponents}
+                    linkComponent={props.builderLinkComponent}
+                  />
+                }
+              >
+                <For each={item.title}>
+                  {(block) => (
+                    <RepeatedBlock
+                      key={block.id}
+                      repeatContext={item.repeatContext}
+                      block={block}
+                      registeredComponents={props.builderComponents}
+                      linkComponent={props.builderLinkComponent}
+                    />
+                  )}
+                </For>
+              </Show>
             </div>
             <Show when={state.open.includes(index)}>
               <div
                 class={state.getAccordionDetailClassName(index)}
                 style={state.accordionDetailStyles}
               >
-                <Blocks
-                  blocks={item.detail}
-                  path={`items.${index}.detail`}
-                  parent={props.builderBlock.id}
-                  context={props.builderContext}
-                  registeredComponents={props.builderComponents}
-                  linkComponent={props.builderLinkComponent}
-                />
+                <Show
+                  when={item.repeatContext}
+                  else={
+                    <Blocks
+                      blocks={item.detail}
+                      path={
+                        props.useChildrenForItems
+                          ? undefined
+                          : `items.${index}.detail`
+                      }
+                      parent={props.builderBlock.id}
+                      context={props.builderContext}
+                      registeredComponents={props.builderComponents}
+                      linkComponent={props.builderLinkComponent}
+                    />
+                  }
+                >
+                  <For each={item.detail}>
+                    {(block) => (
+                      <RepeatedBlock
+                        key={block.id}
+                        repeatContext={item.repeatContext}
+                        block={block}
+                        registeredComponents={props.builderComponents}
+                        linkComponent={props.builderLinkComponent}
+                      />
+                    )}
+                  </For>
+                </Show>
               </div>
             </Show>
           </Fragment>
