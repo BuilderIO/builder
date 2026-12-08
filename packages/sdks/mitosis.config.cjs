@@ -500,8 +500,8 @@ const ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN = () => ({
  */
 const BLOCK_WRAPPER_ATTRIBUTES_DIRECTIVE = `import { Directive, ElementRef, Renderer2 } from "@angular/core";
 import type { OnChanges, OnDestroy, SimpleChanges } from "@angular/core";
-import { getBlockActions } from "../../functions/get-block-actions";
 import { getBlockProperties } from "../../functions/get-block-properties";
+import { getBlockWrapperActions } from "./components/block-wrapper.helpers";
 
 @Directive({
   selector: "[builderBlockAttributes]",
@@ -579,7 +579,7 @@ const replaceInBlockOrThrow = (code, search, replacer) => {
  * `DynamicDiv` (no custom `tagName` or link), render the `<div>` directly and apply the block's attributes
  * and actions with `BlockWrapperAttributes`. Other wrappers still go through `BlockWrapper`.
  *
- * Keep the attribute and action bindings in sync with `block-wrapper.lite.tsx`.
+ * The attributes and actions use the same calls as `block-wrapper.lite.tsx`.
  *
  * @type {Plugin}
  */
@@ -597,19 +597,9 @@ const ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN = () => ({
         block: processedBlock(),
         context: context()
       })"
-      [builderBlockActions]="getBlockActions({
+      [builderBlockActions]="getBlockWrapperActions({
         block: processedBlock(),
-        rootState: context().rootState,
-        rootSetState: context().rootSetState,
-        localState: context().localState,
-        context: context().context,
-        stripPrefix: true,
-        trackingContext: {
-          apiKey: context().apiKey,
-          canTrack: context().canTrack ?? true,
-          contentId: context().content?.id,
-          variationId: context().content?.testVariationId
-        }
+        context: context()
       })"
     >${children}</div>
     }@else{
@@ -632,7 +622,7 @@ const ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN = () => ({
         (classStart) => `${classStart}
   protected readonly DynamicDiv = DynamicDiv;
   protected readonly getBlockProperties = getBlockProperties;
-  protected readonly getBlockActions = getBlockActions;
+  protected readonly getBlockWrapperActions = getBlockWrapperActions;
 `
       );
 
