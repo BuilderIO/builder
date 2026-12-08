@@ -38,8 +38,6 @@ registerCommercePlugin(
   settings => {
     const basicCache = new Map();
 
-    const locale = settings.get('locale');
-
     // The login, password and token stay on the server: by-id reads go through the public plugin
     // proxy and searches through its authenticated POST route. The server runs the GraphQL call.
     const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
