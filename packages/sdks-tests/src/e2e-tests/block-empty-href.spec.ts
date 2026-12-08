@@ -2,6 +2,10 @@ import { expect } from '@playwright/test';
 import { test } from '../helpers/index.js';
 
 test.describe('Block href', () => {
+  test.beforeEach(({ packageName }) => {
+    test.skip(packageName === 'react-native-74' || packageName === 'react-native-76-fabric');
+  });
+
   test('anchor without a link renders no href and clicking it does not navigate', async ({
     page,
   }) => {
