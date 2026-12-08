@@ -496,6 +496,152 @@ const ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN = () => ({
 });
 
 /**
+ * Mirrors how `DynamicDiv` applies the `attributes` and `actionAttributes` that `BlockWrapper` passes to it.
+ */
+const BLOCK_WRAPPER_ATTRIBUTES_DIRECTIVE = `import { Directive, ElementRef, Renderer2 } from "@angular/core";
+import type { OnChanges, OnDestroy, SimpleChanges } from "@angular/core";
+import { getBlockActions } from "../../functions/get-block-actions";
+import { getBlockProperties } from "../../functions/get-block-properties";
+
+@Directive({
+  selector: "[builderBlockAttributes]",
+  standalone: true,
+})
+export class BlockWrapperAttributes implements OnChanges, OnDestroy {
+  builderBlockAttributes = input<Record<string, any>>();
+  builderBlockActions = input<Record<string, any>>();
+
+  private _listenerFns = new Map<string, () => void>();
+
+  constructor(
+    private elementRef: ElementRef<HTMLElement>,
+    private renderer: Renderer2
+  ) {}
+
+  ngOnChanges(changes: SimpleChanges) {
+    const attributes = changes["builderBlockAttributes"];
+    if (
+      attributes &&
+      JSON.stringify(attributes.currentValue) !==
+        JSON.stringify(attributes.previousValue)
+    ) {
+      this.setAttributes(attributes.currentValue);
+    }
+
+    const actions = changes["builderBlockActions"];
+    if (actions?.currentValue && Object.keys(actions.currentValue).length > 0) {
+      this.setAttributes(actions.currentValue);
+    }
+  }
+
+  private setAttributes(target: Record<string, any> | undefined) {
+    if (!target) return;
+    const el = this.elementRef.nativeElement;
+
+    Object.keys(target).forEach((key) => {
+      if (key.startsWith("on")) {
+        this._listenerFns.get(key)?.();
+        this._listenerFns.set(
+          key,
+          this.renderer.listen(el, key.replace("on", "").toLowerCase(), target[key])
+        );
+      } else {
+        this.renderer.setAttribute(el, key, target[key] ?? "");
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this._listenerFns.forEach((fn) => fn());
+  }
+}
+
+`;
+
+/**
+ * @param {string} code
+ * @param {RegExp | string} search
+ * @param {(...args: string[]) => string} replacer
+ */
+const replaceInBlockOrThrow = (code, search, replacer) => {
+  const updated = code.replace(search, replacer);
+  if (updated === code) {
+    throw new Error(
+      `ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN: could not find ${search} in the generated Angular Block. Update the plugin to match the new output.`
+    );
+  }
+  return updated;
+};
+
+/**
+ * Angular gives every component a host element, so the generated Block renders its wrapper as
+ * `<block-wrapper><dynamic-renderer><dynamic-div><div class="builder-block">`. When the wrapper is a
+ * `DynamicDiv` (no custom `tagName` or link), render the `<div>` directly and apply the block's attributes
+ * and actions with `BlockWrapperAttributes`. Other wrappers still go through `BlockWrapper`.
+ *
+ * Keep the attribute and action bindings in sync with `block-wrapper.lite.tsx`.
+ *
+ * @type {Plugin}
+ */
+const ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN = () => ({
+  code: {
+    post: (code, json) => {
+      if (json.name !== 'Block') return code;
+
+      code = replaceInBlockOrThrow(
+        code,
+        /<block-wrapper\s+\[Wrapper\]="Tag\(\)"\s+\[block\]="processedBlock\(\)"\s+\[context\]="context\(\)"\s*>([\s\S]*?)<\/block-wrapper>/,
+        (blockWrapper, children) => `@if(Tag() === DynamicDiv){
+    <div
+      [builderBlockAttributes]="getBlockProperties({
+        block: processedBlock(),
+        context: context()
+      })"
+      [builderBlockActions]="getBlockActions({
+        block: processedBlock(),
+        rootState: context().rootState,
+        rootSetState: context().rootSetState,
+        localState: context().localState,
+        context: context().context,
+        stripPrefix: true,
+        trackingContext: {
+          apiKey: context().apiKey,
+          canTrack: context().canTrack ?? true,
+          contentId: context().content?.id,
+          variationId: context().content?.testVariationId
+        }
+      })"
+    >${children}</div>
+    }@else{
+    ${blockWrapper}
+    }`
+      );
+      code = replaceInBlockOrThrow(
+        code,
+        /(@Component\(\{[\s\S]*?imports: \[)/,
+        (imports) => `${imports}BlockWrapperAttributes, `
+      );
+      code = replaceInBlockOrThrow(
+        code,
+        '@Component({',
+        () => `${BLOCK_WRAPPER_ATTRIBUTES_DIRECTIVE}@Component({`
+      );
+      code = replaceInBlockOrThrow(
+        code,
+        /export default class Block\b[^{]*\{/,
+        (classStart) => `${classStart}
+  protected readonly DynamicDiv = DynamicDiv;
+  protected readonly getBlockProperties = getBlockProperties;
+  protected readonly getBlockActions = getBlockActions;
+`
+      );
+
+      return code;
+    },
+  },
+});
+
+/**
  * @type {Plugin}
  */
 const QWIK_ONUPDATE_TO_USEVISIBLETASK = () => ({
@@ -588,6 +734,7 @@ module.exports = {
         INJECT_ENABLE_EDITOR_ON_EVENT_HOOKS_PLUGIN,
         ANGULAR_INJECT_UPDATE_VIEW_CODE,
         ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN,
+        ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN,
       ],
     },
     solid: {
