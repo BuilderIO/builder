@@ -365,6 +365,18 @@ test.describe('Blocks', () => {
   });
 
   test.describe('Raw:Img', () => {
+    test('renders empty, supplied, and legacy alt attributes', async ({ page, sdk }) => {
+      test.skip(checkIsRN(sdk));
+
+      await page.goto('/raw-img');
+
+      const images = page.locator('img.builder-raw-img');
+      await expect(images.nth(0)).toHaveAttribute('alt', '');
+      await expect(images.nth(1)).toHaveAttribute('alt', 'alt text test');
+      await expect(images.nth(2)).toHaveAttribute('alt', 'legacy alt text');
+      await expect(images.nth(3)).toHaveAttribute('alt', '');
+    });
+
     test('Image title attribute', async ({ page, sdk, packageName }) => {
       test.skip(checkIsRN(sdk));
       test.skip(
