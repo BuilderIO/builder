@@ -1,5 +1,12 @@
 # Builder.io React SDK Changelog (@builder.io/sdk-react)
 
+## 5.4.11
+
+### Patch Changes
+
+- 81748a2: Fix SSR A/B test variants staying hidden on Angular until the app re-rendered. The variant visibility script now finds its variant wrapper by class instead of `parentElement`, which in Angular is the `<inlined-script>` host.
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
 ## 5.4.10
 
 ### Patch Changes
