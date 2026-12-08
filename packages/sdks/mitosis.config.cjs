@@ -566,6 +566,25 @@ const REACT_NATIVE_IMPORT_COMPONENTS_PLUGIN = () => ({
 });
 
 /**
+ * Mitosis's Angular `setAttributes` helper sets every attribute with `?? ''`, so
+ * null/undefined block props render as `href=""`. Remove the attribute instead.
+ * Matches both quote styles since the helper source and the InteractiveElement
+ * constant are written differently. Mirrors the fix in dynamic-div.ts (#4988).
+ *
+ * @type {Plugin}
+ */
+const ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN = () => ({
+  code: {
+    post: (code) =>
+      code.replace(
+        /this\.renderer\.setAttribute\(\s*el,\s*(\w+)\.toLowerCase\(\),\s*([\w[\]]+)\s*\?\?\s*(['"])\3\s*,?\s*\);/g,
+        (_match, name, value) =>
+          `if (${value} == null) { this.renderer.removeAttribute(el, ${name}.toLowerCase()); } else { this.renderer.setAttribute(el, ${name}.toLowerCase(), ${value}); }`
+      ),
+  },
+});
+
+/**
  * @type {MitosisConfig}
  */
 module.exports = {
@@ -588,6 +607,7 @@ module.exports = {
         INJECT_ENABLE_EDITOR_ON_EVENT_HOOKS_PLUGIN,
         ANGULAR_INJECT_UPDATE_VIEW_CODE,
         ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN,
+        ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN,
       ],
     },
     solid: {
