@@ -37,7 +37,59 @@ const PATHS = [
   '/tabs',
   '/ab-test',
   '/react-native-strict-style-mode',
+  '/clickable-symbol',
 ];
+
+const textBlock = (
+  id: string,
+  text: string,
+  bindings?: Record<string, string>
+) => ({
+  '@type': '@builder.io/sdk:Element',
+  id,
+  ...(bindings ? { bindings } : {}),
+  component: { name: 'Text', options: { text } },
+});
+
+/**
+ * Harness-only page (not in `@sdk/tests`): a Symbol with a click action. Symbols are `noWrap` blocks, so the tap goes
+ * to the Symbol's own root instead of a block wrapper.
+ */
+const CLICKABLE_SYMBOL_CONTENT = {
+  id: 'clickable-symbol',
+  data: {
+    state: { taps: 0 },
+    blocks: [
+      {
+        '@type': '@builder.io/sdk:Element',
+        id: 'builder-clickable-symbol',
+        actions: { click: 'state.taps = state.taps + 1' },
+        component: {
+          name: 'Symbol',
+          options: {
+            symbol: {
+              data: {},
+              model: 'symbol',
+              content: {
+                id: 'clickable-symbol-content',
+                data: {
+                  blocks: [textBlock('builder-symbol-text', 'Tap this Symbol')],
+                },
+              },
+            },
+          },
+        },
+      },
+      textBlock('builder-symbol-taps', '', {
+        'component.options.text': 'state.taps + " taps on the Symbol"',
+      }),
+    ],
+  },
+};
+
+const LOCAL_PAGES: Record<string, any> = {
+  '/clickable-symbol': CLICKABLE_SYMBOL_CONTENT,
+};
 
 const archInfo = () => {
   const g = globalThis as any;
@@ -102,8 +154,18 @@ export default function App() {
 
   useEffect(() => {
     setError(undefined);
-    getProps({ pathname, _processContentResult, fetchOneEntry })
-      .then((props) => setLoaded({ path: pathname, props }))
+    const localContent = LOCAL_PAGES[pathname];
+    getProps({
+      pathname: localContent ? '/' : pathname,
+      _processContentResult,
+      fetchOneEntry,
+    })
+      .then((props) =>
+        setLoaded({
+          path: pathname,
+          props: localContent ? { ...props, content: localContent } : props,
+        })
+      )
       .catch((e) => setError(String(e?.stack || e)));
   }, [pathname]);
 
