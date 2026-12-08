@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { trimHtml } from './utils'; // Update this import to match your file structure
 
 describe('trimHtml', () => {
