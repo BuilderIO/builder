@@ -1,5 +1,11 @@
 # @builder.io/sdk
 
+## 6.3.5
+
+### Patch Changes
+
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
 ## 6.3.4
 
 ### Patch Changes
