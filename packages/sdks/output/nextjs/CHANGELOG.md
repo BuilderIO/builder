@@ -1,5 +1,11 @@
 # Builder.io Next.js SDK Changelog (@builder.io/sdk-react-nextjs)
 
+## 0.26.12
+
+### Patch Changes
+
+- 13a743a: Render alt="" on Raw:Img when no alt text is provided
+
 ## 0.26.11
 
 ### Patch Changes
