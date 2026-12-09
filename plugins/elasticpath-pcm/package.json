@@ -1,6 +1,6 @@
 {
   "name": "@builder.io/plugin-elasticpath-pcm",
-  "version": "0.0.2-0",
+  "version": "0.0.3",
   "description": "",
   "keywords": [],
   "main": "dist/plugin.system.js",
