@@ -52,6 +52,10 @@ jobs:
         working-directory: plugins
         run: npx --yes "@changesets/cli@$(node -p "require('./package.json').devDependencies['@changesets/cli']")" version
 
+      - name: Build release PR body
+        if: steps.changesets.outputs.pending == 'true'
+        run: node plugins/scripts/release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
+
       # changesets/action always pushes its PR to changeset-release/main, which publish-sdks.yml also uses.
       - name: Create Release PR
         if: steps.changesets.outputs.pending == 'true'
@@ -62,9 +66,7 @@ jobs:
           base: main
           title: '📦 Publish plugins'
           commit-message: '📦 Publish plugins'
-          body: |
-            Opened by the Publish plugins workflow. Merging it publishes the bumped plugins to npm.
-            New changesets under `plugins/.changeset` update this PR.
+          body-path: ${{ runner.temp }}/release-notes.md
           sign-commits: true
 
       - name: Publish to npm
