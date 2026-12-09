@@ -71,7 +71,7 @@ For a more advanced example and a starter check out [gatsby-starter-builder](htt
 
 ## Using your components in the editor
 
-See this [design systems example](/examples/react-design-system) for lots of examples using your deisgn system + custom components
+See this [design systems example](/examples/react-design-system) for lots of examples using your design system + custom components
 
 👉**Tip: want to limit page building to only your components? Try [components only mode](https://builder.io/c/docs/guides/components-only-mode)**
 
