@@ -13,7 +13,9 @@ const lookup = (
     model: 'page',
   });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('getComponent', () => {
   test('silently uses the normal fallback for an unregistered Core:Fragment', () => {
