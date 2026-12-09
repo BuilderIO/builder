@@ -90,7 +90,7 @@
     "commitizen": "^4.3.0",
     "coveralls": "^3.0.2",
     "cross-env": "^5.2.0",
-    "cz-conventional-changelog": "^2.1.0",
+    "cz-conventional-changelog": "^3.3.0",
     "esbuild": "^0.12.15",
     "husky": "^1.0.1",
     "i": "^0.3.6",
