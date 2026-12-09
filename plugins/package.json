@@ -2,6 +2,9 @@
   "name": "builder-plugins",
   "private": true,
   "description": "Changesets root for the standalone plugins. Nothing is installed from here; each plugin keeps its own lockfile.",
+  "devDependencies": {
+    "@changesets/cli": "2.31.1"
+  },
   "workspaces": [
     "*",
     "!example-*",
