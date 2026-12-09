@@ -37,7 +37,7 @@ registerCommercePlugin(
     const byIdUrl = (resource: 'product' | 'heirarchy', id: string) =>
       `${proxyUrl}&resource=${resource}&id=${encodeURIComponent(id)}`;
     const readJson = async (res: Response) => {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         appState.snackBar.show(`Error loading from Elasticpath, check console for details`, 15000);
         throw new Error(data?.message || `Elasticpath request failed (${res.status})`);
