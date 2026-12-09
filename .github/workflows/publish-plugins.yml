@@ -50,7 +50,7 @@ jobs:
       - name: Version plugins
         if: steps.changesets.outputs.pending == 'true'
         working-directory: plugins
-        run: npx --yes @changesets/cli@2 version
+        run: npx --yes "@changesets/cli@$(node -p "require('./package.json').devDependencies['@changesets/cli']")" version
 
       # changesets/action always pushes its PR to changeset-release/main, which publish-sdks.yml also uses.
       - name: Create Release PR
