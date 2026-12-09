@@ -1,5 +1,13 @@
 # @builder.io/sdk-angular
 
+## 0.26.13
+
+### Patch Changes
+
+- f141763: Fix block actions (e.g. `click`) not firing when the block's wrapper is a string tag such as `a`, `button`, `span` or `div`.
+- af3f369: Stop rendering an empty `href` attribute on Angular blocks. Blocks without a link no longer get `href=""`, which made `<a>` blocks navigate to the current page when clicked.
+- 754cd1a: Fix the Visual Editor picker omitting Global Symbols from other Spaces when using a Gen 2 SDK.
+
 ## 0.26.12
 
 ### Patch Changes
