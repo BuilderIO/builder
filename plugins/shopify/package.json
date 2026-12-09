@@ -100,7 +100,7 @@
     "typescript": "^3.0.3"
   },
   "dependencies": {
-    "@builder.io/plugin-tools": "^0.0.3",
+    "@builder.io/plugin-tools": "^0.0.10",
     "shopify-buy": "^3.0.4"
   },
   "overrides": {
