@@ -1,5 +1,11 @@
 # Builder.io Svelte SDK Changelog (@builder.io/sdk-svelte)
 
+## 5.4.13
+
+### Patch Changes
+
+- 754cd1a: Fix the Visual Editor picker omitting Global Symbols from other Spaces when using a Gen 2 SDK.
+
 ## 5.4.12
 
 ### Patch Changes
