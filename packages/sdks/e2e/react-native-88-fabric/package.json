@@ -1,0 +1,31 @@
+{
+  "name": "@e2e/react-native-88-fabric",
+  "main": "index.js",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "expo start",
+    "prebuild": "expo prebuild --clean",
+    "ios": "expo run:ios",
+    "android": "expo run:android"
+  },
+  "dependencies": {
+    "@builder.io/sdk-react-native": "workspace:*",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@sdk/tests": "workspace:*",
+    "expo": "58.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-url-polyfill": "^2.0.0",
+    "regenerator-runtime": "^0.14.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "private": true,
+  "installConfig": {
+    "hoistingLimits": "workspaces"
+  }
+}

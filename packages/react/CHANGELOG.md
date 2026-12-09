@@ -1,5 +1,18 @@
 # @builder.io/react
 
+## 9.4.17
+
+### Patch Changes
+
+- 13a743a: Render alt="" on Raw:Img when no alt text is provided
+
+## 9.4.16
+
+### Patch Changes
+
+- Updated dependencies [0040b11]
+  - @builder.io/sdk@6.3.5
+
 ## 9.4.15
 
 ### Patch Changes

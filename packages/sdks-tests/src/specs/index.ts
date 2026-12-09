@@ -18,6 +18,7 @@ import { DEFAULT_STYLES } from './default-styles.js';
 import { DUPLICATE_ATTRIBUTES } from './duplicate-attributes.js';
 import { EDITING_STYLES } from './editing-styles.js';
 import { CONTENT as elementEvents } from './element-events.js';
+import { CONTENT as blockActionsDynamicTag } from './block-actions-dynamic-tag.js';
 import { EXTERNAL_DATA } from './external-data.js';
 import { FORM } from './form.js';
 import { HOMEPAGE } from './homepage.js';
@@ -183,6 +184,7 @@ export const PAGES: Record<string, Page> = {
     isGen1VisualEditingTest: true,
   },
   '/element-events': { content: elementEvents },
+  '/block-actions-dynamic-tag': { content: blockActionsDynamicTag },
   '/external-data': { content: EXTERNAL_DATA },
   '/show-hide-if': { content: SHOW_HIDE_IF },
   '/show-hide-if-repeats': { content: SHOW_HIDE_IF_REPEATS },

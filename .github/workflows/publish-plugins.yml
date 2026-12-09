@@ -1,0 +1,136 @@
+name: Publish plugin
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Plugin folder under plugins/
+        type: choice
+        required: true
+        options:
+          - algolia
+          - async-dropdown
+          - bigcommerce
+          - bynder-example
+          - cloudinary
+          - commercejs
+          - commercelayer
+          - commercetools
+          - contentful
+          - contentstack
+          - elasticpath
+          - elasticpath-pcm
+          - emporix
+          - example-action-plugin
+          - example-app-campaign-builder
+          - example-app-simple
+          - example-data-plugin
+          - example-seo-review
+          - jodit-html-editor
+          - kibo-commerce
+          - kontent-ai
+          - localized-preview
+          - magento2
+          - multi-cloudinary
+          - phrase-conector
+          - range-input
+          - rich-text
+          - salesforce-commerce-api-plugin
+          - salesforce-einstein-api
+          - sfcc-headless
+          - sfcc-sync
+          - shopify
+          - shopify-demo
+          - smartling
+          - swell
+          - virtocommerce
+          - vtex
+      release_type:
+        description: dev = prerelease on the "dev" tag, patch = patch on "latest"
+        type: choice
+        required: true
+        default: dev
+        options:
+          - dev
+          - patch
+      dry_run:
+        description: Build and run npm publish --dry-run without publishing
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # npm trusted publishing (OIDC)
+  contents: write
+  pull-requests: write
+
+concurrency: publish-plugin-${{ inputs.plugin }}
+
+jobs:
+  publish-plugin:
+    name: Publish ${{ inputs.plugin }} (${{ inputs.release_type }})
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: plugins/${{ inputs.plugin }}
+
+    steps:
+      - name: Generate GitHub App token
+        id: generate-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.BUILDER_BOT_FOR_LINT_APP_ID }}
+          private-key: ${{ secrets.BUILDER_BOT_FOR_LINT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v3
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Bump version
+        id: version
+        run: |
+          if [ "${{ inputs.release_type }}" = "dev" ]; then
+            npm version prerelease --no-git-tag-version
+          else
+            npm version patch --no-git-tag-version
+          fi
+          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to npm
+        run: |
+          FLAGS="--access public"
+          if [ "${{ inputs.release_type }}" = "dev" ]; then FLAGS="$FLAGS --tag dev"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
+          npm publish $FLAGS
+
+      - name: Open PR with the version bump
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          PKG: ${{ steps.version.outputs.name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BRANCH="publish-plugin/${{ inputs.plugin }}-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add plugins/${{ inputs.plugin }}/package.json plugins/${{ inputs.plugin }}/package-lock.json 2>/dev/null || git add plugins/${{ inputs.plugin }}/package.json
+          git commit -m "chore(plugins): publish $PKG@$VERSION"
+          git push origin "$BRANCH"
+          gh pr create --title "chore(plugins): publish $PKG@$VERSION" \
+            --body "Version bump for $PKG@$VERSION, published by workflow run $GITHUB_RUN_ID." \
+            --base main --head "$BRANCH"

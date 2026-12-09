@@ -68,6 +68,13 @@ type TrimHtmlOptions = OptionalXOR<
 
 export function trimHtml(html: string, options: TrimHtmlOptions): { html: string } {
   let $ = load(html);
+  // Document parsing moves leading SDK scripts into <head>, outside the returned body.
+  const isGen2Fragment =
+    !/^\s*(?:<!--[\s\S]*?-->\s*)*(?:<!doctype\b|<(?:html|head|body)\b)/i.test(html) &&
+    $('head > script[data-id="builderio-init-personalization-variants-fns"]').length > 0;
+  if (isGen2Fragment) {
+    $ = load(html, null, false);
+  }
   if (options.abTests) {
     Object.entries(options.abTests).forEach(([contentId, winningVariantId]) => {
       const $content = $(`.builder-component-${contentId}`);
@@ -75,7 +82,7 @@ export function trimHtml(html: string, options: TrimHtmlOptions): { html: string
         processAbTest($, $content, winningVariantId);
       }
     });
-    $ = load($.html() || '');
+    $ = load($.html(), null, !isGen2Fragment);
   }
 
   if (options.userAttributes) {
@@ -85,7 +92,7 @@ export function trimHtml(html: string, options: TrimHtmlOptions): { html: string
   }
 
   return {
-    html: $('body').html() || '',
+    html: isGen2Fragment ? $.html() : $('body').html() || '',
   };
 }
 
@@ -107,7 +114,71 @@ function processAbTest($: CheerioAPI, $content: Cheerio<any>, winningVariantId: 
   }
 }
 
+function trimReactVariants($: CheerioAPI, $container: Cheerio<any>, userAttributes: UserAttributes) {
+  const blockId = $container.attr('builder-id');
+  if (!blockId) return;
+
+  const prefix = `${blockId}-`;
+  const $variants = $container.children('div[data-variant-id]').filter((_, element) => {
+    const id = $(element).attr('data-variant-id')!;
+    return id.startsWith(prefix) && /^(?:\d+|default)$/.test(id.slice(prefix.length));
+  });
+  const variantById = (id: string) =>
+    $variants.filter((_, element) => $(element).attr('data-variant-id') === id);
+  const variantScript = ($variant: Cheerio<any>, id: string) =>
+    $variant.children('script[data-id]').filter((_, element) =>
+      $(element).attr('data-id') === `variants-script-${id}`
+    );
+  const defaultId = `${prefix}default`;
+  const script = variantScript(variantById(defaultId), defaultId).html();
+  const match = script?.match(
+    /^window\.builderIoPersonalization\((\[[\s\S]*\]),\s*"([^"]+)",\s*true(?:,\s*"([^"]*)")?\);?\s*$/
+  );
+  if (!match || match[2] !== blockId) return;
+
+  let index: number;
+  try {
+    index = findWinningVariant(
+      JSON.parse(match[1]),
+      match[3] ? { ...userAttributes, locale: match[3] } : userAttributes
+    );
+  } catch {
+    return;
+  }
+  const winnerId = `${prefix}${index === -1 ? 'default' : index}`;
+  const $winner = variantById(winnerId);
+  if ($winner.length !== 1 || variantScript($winner, winnerId).html() !== script) return;
+
+  const wrapperClass = $winner
+    .attr('class')
+    ?.match(/(?:^|\s)(props-blocks-wrapper-[\w-]+)(?:\s|$)/)?.[1];
+  const winnerCss = $winner.prev('style:not([data-id])').html();
+  $variants.not($winner).each((_, element) => {
+    const $variant = $(element);
+    const $style = $variant.prev('style:not([data-id])');
+    if (
+      wrapperClass &&
+      $variant.hasClass(wrapperClass) &&
+      winnerCss?.trimStart().startsWith(`.${wrapperClass} {`) &&
+      $style.html() === winnerCss
+    ) {
+      $style.remove();
+    }
+    $variant.remove();
+  });
+  // Keep the winner's script so React can recover if the browser chooses a different variant.
+  $winner.removeAttr('hidden').removeAttr('aria-hidden');
+  $container
+    .children('style[data-id], script[data-id]')
+    .filter((_, element) => {
+      const id = $(element).attr('data-id');
+      return id === `variants-styles-${blockId}` || id === `variants-visibility-script-${blockId}`;
+    })
+    .remove();
+}
+
 function processContainer($: CheerioAPI, $container: Cheerio<any>, userAttributes: UserAttributes) {
+  trimReactVariants($, $container, userAttributes);
   const $variants = $container.find('template[data-variant-id]');
   const $script = $container.find('script[id^="variants-script-"]');
 

@@ -32,6 +32,7 @@ export const setupBrowserForEditing = (options: {
           // scope our '+ add block' button styling
           supportsAddBlockScoping: true,
           supportsCustomBreakpoints: true,
+          supportsGlobalSymbols: true,
           modelName: options.modelName,
           apiKey: options.apiKey,
           supportsXSmallBreakpoint: TARGET === 'reactNative' ? false : true,

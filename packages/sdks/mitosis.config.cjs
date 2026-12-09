@@ -555,7 +555,11 @@ const REACT_NATIVE_IMPORT_COMPONENTS_PLUGIN = () => ({
         });
       }
 
-      if (json.name === 'Block') {
+      /**
+       * `Symbol` uses `View` in its state, but its root `View` becomes a `PressableView`
+       * (`REACT_NATIVE_PRESSABLE_ROOT_PLUGIN`), so the import isn't added from the template.
+       */
+      if (json.name === 'Block' || json.name === 'Symbol') {
         json.imports.push({
           imports: { View: 'View' },
           path: 'react-native',
@@ -581,6 +585,38 @@ const ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN = () => ({
         (_match, name, value) =>
           `if (${value} == null) { this.renderer.removeAttribute(el, ${name}.toLowerCase()); } else { this.renderer.setAttribute(el, ${name}.toLowerCase(), ${value}); }`
       ),
+  },
+});
+
+/**
+ * `noWrap` blocks that spread the block's attributes (including click actions, passed as `onPress` on native) on their
+ * own root `div`. On native, a `View` ignores `onPress`, so their root becomes a `PressableView`, which renders a
+ * `Pressable` when there is a click action.
+ *
+ * @type {Plugin}
+ */
+const REACT_NATIVE_PRESSABLE_ROOT_PLUGIN = () => ({
+  json: {
+    pre: (json) => {
+      if (!['Symbol', 'PersonalizationContainer'].includes(json.name)) return;
+
+      const root = json.children.find(
+        (child) =>
+          isMitosisNode(child) &&
+          ['div', 'View', 'PressableView'].includes(child.name)
+      );
+      if (!root) {
+        throw new Error(
+          `REACT_NATIVE_PRESSABLE_ROOT_PLUGIN: no root element in ${json.name}`
+        );
+      }
+      if (root.name === 'PressableView') return;
+      root.name = 'PressableView';
+      json.imports.push({
+        imports: { PressableView: 'default' },
+        path: '../../components/pressable-view',
+      });
+    },
   },
 });
 
@@ -720,6 +756,7 @@ module.exports = {
         ADD_IS_STRICT_STYLE_MODE_TO_CONTEXT_PLUGIN,
         MEMOIZING_BLOCKS_COMPONENT_PLUGIN,
         REACT_NATIVE_IMPORT_COMPONENTS_PLUGIN,
+        REACT_NATIVE_PRESSABLE_ROOT_PLUGIN,
         () => ({
           json: {
             pre: (json) => {

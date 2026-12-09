@@ -1,5 +1,27 @@
 # Builder.io React Native SDK Changelog (@builder.io/sdk-react-native)
 
+## 5.4.13
+
+### Patch Changes
+
+- 754cd1a: Fix the Visual Editor picker omitting Global Symbols from other Spaces when using a Gen 2 SDK.
+
+## 5.4.12
+
+### Patch Changes
+
+- fe557bf: Fix: on iOS and Android, tapping a block with a click action now runs the action. Click actions were passed as `onClick`, which React Native ignores on native; they are now passed as `onPress`, and blocks with a click action render as a `Pressable` instead of a `View`. This includes Symbols and Personalization Containers, which render their own root instead of a block wrapper. Web is unchanged.
+- fe557bf: Support React Native's New Architecture on current React Native versions:
+
+  - allow React 19 (`react` / `react-dom` peer range is now `^18.0.0 || ^19.0.0`), which React Native 0.78+ requires
+  - remove the unused `react-native-video@5` dependency (end-of-life, legacy-architecture only). The Video block was already not registered in this SDK.
+
+## 5.4.11
+
+### Patch Changes
+
+- 0040b11: Types: add optional `childRequirements` to component inputs so `uiBlocks` inputs can restrict which blocks are allowed in each slot. The Visual Editor enforces it.
+
 ## 5.4.10
 
 ### Patch Changes

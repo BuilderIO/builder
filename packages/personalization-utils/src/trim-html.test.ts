@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { trimHtml } from './utils'; // Update this import to match your file structure
 
 describe('trimHtml', () => {
@@ -336,5 +337,80 @@ describe('trimHtml', () => {
     expect(result).toContain('Default Content');
     expect(result).toContain('<template');
     expect(result).toContain('<script');
+  });
+});
+
+describe('trimHtml with Gen 2 React SSR markup', () => {
+  const bootstrap =
+    '<script data-id="builderio-init-variants-fns" nonce="page-nonce"></script>' +
+    '<script data-id="builderio-init-personalization-variants-fns" nonce="page-nonce"></script>';
+  const targeting = JSON.stringify([
+    { query: [{ property: 'locale', operator: 'is', value: 'fr-FR' }] },
+    { endDate: '2020-01-01' },
+    { query: [{ property: 'tier', operator: 'is', value: 'vip' }] },
+  ]);
+  const select = `window.builderIoPersonalization(${targeting}, "builder-container", true, "en-US")`;
+  const wrapperStyle = '<style>.props-blocks-wrapper-test { display: flex; }</style>';
+  const sharedStyle = '<style>.shared { color: red; }</style>';
+  const variant = (index: number | 'default', text: string) => {
+    const path = index === 'default' ? 'children' : `component.options.variants.${index}.blocks`;
+    const hidden = index === 'default' ? '' : ' hidden="" aria-hidden="true"';
+    return `<div class="builder-blocks props-blocks-wrapper-test shared" builder-path="${path}" builder-parent-id="builder-container" data-variant-id="builder-container-${index}"${hidden}><script data-id="variants-script-builder-container-${index}" nonce="page-nonce">${select}</script><div builder-id="builder-text-${index}">${text}</div></div>`;
+  };
+  const container = `<div class="builder-personalization-container" builder-id="builder-container">
+    <style data-id="variants-styles-builder-container">div[hidden] { display: none !important; }</style>
+    <script data-id="variants-visibility-script-builder-container">window.updateVisibilityStylesScript(${targeting}, "builder-container", true, "en-US")</script>
+    ${sharedStyle}${variant(1, 'Expired copy')}${wrapperStyle}${variant(2, 'VIP copy')}${wrapperStyle}${variant('default', 'Default copy')}
+  </div>`;
+
+  it.each([
+    ['vip', '2', 'VIP copy', 'component.options.variants.2.blocks'],
+    ['guest', 'default', 'Default copy', 'children'],
+  ])('trims Gen 2 React SSR for %s while preserving tracking markup', (tier, index, copy, path) => {
+    const html = bootstrap + container;
+    const result = trimHtml(html, {
+      userAttributes: { tier, locale: 'fr-FR' },
+      abTests: {},
+    }).html;
+    expect(result).toContain(bootstrap);
+    expect(result).toContain(sharedStyle);
+    expect(result.split(wrapperStyle)).toHaveLength(2);
+    expect(result).toContain(`builder-path="${path}" builder-parent-id="builder-container"`);
+    expect(result).toContain(`data-variant-id="builder-container-${index}"`);
+    expect(result).toContain(`data-id="variants-script-builder-container-${index}" nonce="page-nonce"`);
+    expect(result).toContain(`<div builder-id="builder-text-${index}">${copy}</div>`);
+    expect(result.match(/data-variant-id=/g)).toHaveLength(1);
+    expect(result).not.toMatch(/Expired copy|\shidden=|aria-hidden|variants-styles-|variants-visibility-script-/);
+  });
+
+  it('trims a nested React container inside the winning variant', () => {
+    const nested = container.replace(/builder-container/g, 'builder-nested');
+    const html = bootstrap + container.replace('VIP copy</div>', `VIP copy</div>${nested}`);
+    const result = trimHtml(html, { userAttributes: { tier: 'vip' } }).html;
+    expect(result).toContain('data-variant-id="builder-container-2"');
+    expect(result).toContain('data-variant-id="builder-nested-2"');
+    expect(result.match(/data-variant-id=/g)).toHaveLength(2);
+  });
+
+  it('leaves a default-only container without tracking scripts intact', () => {
+    const html = bootstrap + '<div class="builder-personalization-container" builder-id="builder-container">' +
+      '<div data-variant-id="builder-container-default">Default copy</div></div>';
+    expect(trimHtml(html, { userAttributes: { tier: 'vip' } }).html).toBe(html);
+  });
+
+  it('leaves the container intact when the winning wrapper is missing', () => {
+    const html = bootstrap + container.replace(variant(2, 'VIP copy'), '');
+    expect(trimHtml(html, { userAttributes: { tier: 'vip' } }).html).toBe(html);
+  });
+
+  it('leaves markup from non-hydrating SDKs intact', () => {
+    const html = bootstrap + container.replace(/, true, "en-US"/g, ', false, "en-US"');
+    expect(trimHtml(html, { userAttributes: { tier: 'vip' } }).html).toBe(html);
+  });
+
+  it('still returns only the body for a full document', () => {
+    const body = '<div>Regular content</div>';
+    const html = `<!doctype html><html><head>${bootstrap}</head><body>${body}</body></html>`;
+    expect(trimHtml(html, { userAttributes: {} }).html).toBe(body);
   });
 });
