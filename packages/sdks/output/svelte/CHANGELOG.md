@@ -1,5 +1,11 @@
 # Builder.io Svelte SDK Changelog (@builder.io/sdk-svelte)
 
+## 5.4.12
+
+### Patch Changes
+
+- 13a743a: Render alt="" on Raw:Img when no alt text is provided
+
 ## 5.4.11
 
 ### Patch Changes
