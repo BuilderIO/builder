@@ -64,7 +64,7 @@ export const getDataConfig = (service: CommerceAPIOperations): DataPluginConfig 
               name: 'limit',
               type: 'number',
               defaultValue: 25,
-              max: 100,
+              max: 25,
               min: 1,
             },
             { 

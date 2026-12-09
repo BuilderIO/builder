@@ -36,7 +36,7 @@ registerCommercePlugin(
         return await run()
       } catch (error) {
         console.error(error)
-        appState.snackBar.show(`Error connecting to Commerce Layer, check console for details`, 15000)
+        appState.snackBar.show(`Error loading from Commerce Layer, check console for details`, 15000)
         throw error
       }
     }
