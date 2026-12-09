@@ -38,14 +38,40 @@ jobs:
           node-version: '24.x'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Create Release PR & Publish to npm
+      - name: Check for pending changesets
+        id: changesets
+        run: |
+          if find plugins/.changeset -name '*.md' ! -name README.md | grep -q .; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Version plugins
+        if: steps.changesets.outputs.pending == 'true'
+        working-directory: plugins
+        run: npx --yes @changesets/cli@2 version
+
+      # changesets/action always pushes its PR to changeset-release/main, which publish-sdks.yml also uses.
+      - name: Create Release PR
+        if: steps.changesets.outputs.pending == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+          branch: changeset-release/plugins
+          base: main
+          title: '📦 Publish plugins'
+          commit-message: '📦 Publish plugins'
+          body: |
+            Opened by the Publish plugins workflow. Merging it publishes the bumped plugins to npm.
+            New changesets under `plugins/.changeset` update this PR.
+          sign-commits: true
+
+      - name: Publish to npm
+        if: steps.changesets.outputs.pending == 'false'
         uses: changesets/action@v1
         with:
           cwd: plugins
-          version: npx --yes @changesets/cli@2 version
           publish: node scripts/release.mjs
-          title: '📦 Publish plugins'
-          commit: '📦 Publish plugins'
-          commitMode: github-api
         env:
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
