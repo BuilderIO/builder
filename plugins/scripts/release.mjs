@@ -23,7 +23,7 @@ for (const dir of readdirSync(root).sort()) {
   if (isPrivate || version.includes('-') || isPublished(name, version)) continue;
 
   console.log(`Publishing ${name}@${version}`);
-  run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci' : 'npm install', cwd);
+  run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci --workspaces=false' : 'npm install --workspaces=false', cwd);
   run('npm run build', cwd);
   run('npm publish --access public', cwd);
   run(`git tag ${name}@${version}`, root);
