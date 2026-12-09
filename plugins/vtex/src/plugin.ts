@@ -43,12 +43,12 @@ registerCommercePlugin(
       `${proxyUrl}&resource=${resource}&id=${encodeURIComponent(id)}`;
 
     const readJson = async (res: Response) => {
-      const data = await res.json();
       if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
         appState.snackBar.show(`Error loading from Vtex, check console for details`, 15000);
-        throw new Error(data?.message || `Vtex request failed (${res.status})`);
+        throw new Error(errorData?.message || `Vtex request failed (${res.status})`);
       }
-      return data;
+      return res.json();
     };
     const getById = (resource: 'product' | 'category', id: string) =>
       fetch(byIdUrl(resource, id)).then(readJson);
@@ -98,6 +98,7 @@ registerCommercePlugin(
           return product;
         },
         async search(search: string) {
+          if (!search) return [];
           const response: any = await lookup('product', { search });
           return response.itemsReturned.map(transformProduct) as Resource[];
         },
@@ -133,6 +134,7 @@ registerCommercePlugin(
           return category;
         },
         async search(search: string) {
+          if (!search) return [];
           const response: any = await lookup('category', { search });
 
           // TODO: figure out how to search without this hack
