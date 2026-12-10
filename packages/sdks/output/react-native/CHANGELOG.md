@@ -1,5 +1,11 @@
 # Builder.io React Native SDK Changelog (@builder.io/sdk-react-native)
 
+## 5.4.14
+
+### Patch Changes
+
+- 2d41511: Stop warning when the internal Core:Fragment wrapper isn't registered.
+
 ## 5.4.13
 
 ### Patch Changes
