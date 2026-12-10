@@ -545,8 +545,10 @@ export class BlockWrapperAttributes implements OnChanges, OnDestroy {
           key,
           this.renderer.listen(el, key.replace("on", "").toLowerCase(), target[key])
         );
+      } else if (target[key] == null) {
+        this.renderer.removeAttribute(el, key);
       } else {
-        this.renderer.setAttribute(el, key, target[key] ?? "");
+        this.renderer.setAttribute(el, key, target[key]);
       }
     });
   }
