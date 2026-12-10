@@ -1,6 +1,11 @@
 {
   "name": "@builder.io/plugin-bynder",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/bynder-example"
+  },
   "description": "Integrate Bynder's Compact View into Builder.io",
   "author": "madison@builder.io",
   "license": "MIT",

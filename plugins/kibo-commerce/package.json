@@ -10,7 +10,8 @@
   "author": "",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/kibo-commerce"
   },
   "license": "MIT",
   "engines": {

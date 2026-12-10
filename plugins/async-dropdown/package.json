@@ -16,7 +16,8 @@
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/async-dropdown"
   },
   "license": "MIT",
   "engines": {

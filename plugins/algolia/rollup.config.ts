@@ -6,10 +6,11 @@ import typescript from 'rollup-plugin-typescript2';
 import json from 'rollup-plugin-json';
 import replace from 'rollup-plugin-replace';
 import serve from 'rollup-plugin-serve';
+import { readFileSync } from 'fs';
 
 const SERVE = process.env.SERVE === 'true';
 
-const pkg = require('./package.json');
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const libraryName = 'plugin';
 
