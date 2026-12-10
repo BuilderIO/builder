@@ -1,4 +1,5 @@
 import { registerCommercePlugin } from '@builder.io/commerce-plugin-tools';
+import appState from '@builder.io/app-context';
 import pkg from '../package.json';
 import { KiboClient } from '../utils/kibo-client';
 
@@ -19,7 +20,7 @@ registerCommercePlugin(
       },
       {
         name: 'sharedSecret',
-        type: 'string',
+        type: 'password',
         required: true,
       },
       {
@@ -30,14 +31,15 @@ registerCommercePlugin(
     ],
     ctaText: `Connect your KiboCommerce store`,
   },
-  settings => {
-    const apiHost = settings.get('apiHost');
-    const authHost = settings.get('authHost');
-    const sharedSecret = settings.get('sharedSecret');
-    const clientId = settings.get('clientId');
-
-    const config = { apiHost, authHost, sharedSecret, clientId };
-    const kiboClient = new KiboClient(config, {});
+  () => {
+    const kiboClient = new KiboClient({
+      lookupUrl: `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+        pkg.name
+      )}&apiKey=${appState.user.apiKey}`,
+      getAuthHeaders: () => appState.user.authHeaders,
+      onError: () =>
+        appState.snackBar.show(`Error loading from KiboCommerce, check console for details`, 15000),
+    });
     const PAGE_SIZE = 16;
 
     const transformProduct = (resource: any) => ({
