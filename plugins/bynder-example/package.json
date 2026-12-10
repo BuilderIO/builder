@@ -98,7 +98,7 @@
     "@bynder/compact-view": "^4.3.0",
     "@emotion/core": "^10.0.22",
     "@tabler/icons-react": "^3.10.0",
-    "filesize": "^10.1.4",
+    "filesize": "^11.0.35",
     "source-map-loader": "^0.2.4"
   }
 }
