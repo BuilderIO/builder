@@ -49,7 +49,7 @@ npm run start
 
 - [`site/component/layout.tsx`](./site/component/layout.tsx): in this file we demonstrate using `BuilderContent` component to hook into the `theme` data model in builder to enable wysiwyg experience for configuring Material UI theme color options.
 
-- [`plugin/src/interfaces/application-context.ts`](./plugin/src/interfaces/application-context.ts) This has all the relavant interfaces you'll need to interact with Builder's internals, most important one is `ApplicationContext` which represents a mobx-state-tree of the app with most of the actions and properties you'll need for a custom-tailored experience.
+- [`plugin/src/interfaces/application-context.ts`](./plugin/src/interfaces/application-context.ts) This has all the relevant interfaces you'll need to interact with Builder's internals, most important one is `ApplicationContext` which represents a mobx-state-tree of the app with most of the actions and properties you'll need for a custom-tailored experience.
 
 - [`plugin/src/constant/page-templates.ts`](./plugin/src/constant/page-templates.ts) This is the template for creating new pages, you can add to the blocks whatever is suitable for your use case to get the content creater a head start on their page creation journey.
 

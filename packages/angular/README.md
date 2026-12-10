@@ -21,12 +21,12 @@ For a step-by-step guide, see the Angular instructions in Builder's official [In
   <tr>
     <td align="center">
       <a href="https://www.builder.io/c/docs/integrating-builder-pages?codeFramework=angular">
-        <img alt="CTA to integrate page buliding" src="https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2F48bbb0ef5efb4d19a95a3f09f83c98f0" />
+        <img alt="CTA to integrate page building" src="https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2F48bbb0ef5efb4d19a95a3f09f83c98f0" />
       </a>
     </td>
     <td align="center">
       <a href="https://www.builder.io/c/docs/integrate-section-building?codeFramework=angular">
-        <img alt="CTA to integrate section buliding" src="https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2F9db93cd1a29443fca7b67c1f9f458356" />
+        <img alt="CTA to integrate section building" src="https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2F9db93cd1a29443fca7b67c1f9f458356" />
       </a>
     </td>    
     <td align="center">
@@ -170,7 +170,7 @@ See [here](https://builder.io/c/docs/custom-react-components#input-type-examples
 <img src="https://cdn.builder.io/api/v1/image/assets%2FYJIGb4i01jvw0SRdL5Bt%2Fb486c35599034bba9ee2aaed7f92d53e" alt="Visual of adding custom editable regions within your components in Builder">
 
 - Register inputs for each of your editable sections of type `blocks`
-- Use `builder-blocks-outlet` component to render those blocks withing your component template.
+- Use `builder-blocks-outlet` component to render those blocks within your component template.
 
 ```ts
 @Component({

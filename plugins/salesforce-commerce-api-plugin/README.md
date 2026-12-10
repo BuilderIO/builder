@@ -89,11 +89,11 @@ To understanding more about custom components also see [this article](https://ww
 
 ### Fetch Content and References
 
-On our [docs](https://www.builder.io/c/docs/query-api), you can check more about how to fetch content from [builder.io](https://builder.io) and also see how the option `includeRefs=true` works, fecthing any specific content from a given reference, such as a chosen SFCommerceProduct in the example above to support server side rendering.
+On our [docs](https://www.builder.io/c/docs/query-api), you can check more about how to fetch content from [builder.io](https://builder.io) and also see how the option `includeRefs=true` works, fetching any specific content from a given reference, such as a chosen SFCommerceProduct in the example above to support server side rendering.
 
 ### Auto-resolving the Product/Categories data
 
-In an effort to support SSR and making sure all the input data are available at the time of render, Builder’s support the resolving of the inputs for your custom components, for example if you have a product box with input of `SFCommerceProduct` you can get the json value of that product by passsing includeRefs: true when you fetch the content json:
+In an effort to support SSR and making sure all the input data are available at the time of render, Builder’s support the resolving of the inputs for your custom components, for example if you have a product box with input of `SFCommerceProduct` you can get the json value of that product by passing includeRefs: true when you fetch the content json:
 
 ```JSX
 const page = await builder.get('page', {

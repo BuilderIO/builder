@@ -1,6 +1,6 @@
 # Range Input Plugin for Builder.io
 
-Adds a Range Input custom input type, which mimicks Builder's Image Component Aspect Ratio functionality. 
+Adds a Range Input custom input type, which mimics Builder's Image Component Aspect Ratio functionality. 
 
 To install the plugin in your Builder.io Space:
 * Navigate to Settings -> Plugins, and click the Edit button

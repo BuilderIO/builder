@@ -14,7 +14,7 @@ The page will reload, asking you to enter in your Virto Commerce credentials:
 * **storeId** (<span style="color:red">Required</span>) - The code of the your store. You can find it in Virto Commerce Backend, Stores section. Ex: B2B-store.
 * **login** (Optional) - Your user name. If empty, you will request the data as anonymous.
 * **password** (Optional) - Your password. 
-* **locale** (Optional) - Prefered locale of your store; otherwise default store locale will be used. Ex: en-US.
+* **locale** (Optional) - Preferred locale of your store; otherwise default store locale will be used. Ex: en-US.
 
 You will now see new field types (for [model](https://builder.io/c/docs/guides/getting-started-with-models) fields, [symbol](https://builder.io/c/docs/guides/symbols) inputs, [custom components](https://builder.io/c/docs/custom-react-components) fields), and [custom targeting attributes](https://www.builder.io/c/docs/guides/targeting-and-scheduling#custom-targeting) that can be used in three different contexts:
 
