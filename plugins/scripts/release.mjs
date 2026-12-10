@@ -26,7 +26,7 @@ for (const dir of readdirSync(root).sort()) {
 
   console.log(`Publishing ${name}@${version}`);
   try {
-    run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci --workspaces=false' : 'npm install --workspaces=false', cwd);
+    run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci --workspaces=false --legacy-peer-deps' : 'npm install --workspaces=false --legacy-peer-deps', cwd);
     run('npm run build', cwd);
     run('npm publish --access public', cwd);
     run(`git tag ${name}@${version}`, root);

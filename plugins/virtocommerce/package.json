@@ -11,7 +11,8 @@
   "author": "Virto Commerce",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/virtocommerce"
   },
   "license": "MIT",
   "engines": {
