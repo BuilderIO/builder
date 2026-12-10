@@ -52,6 +52,6 @@
     "typescript": "^3.0.3"
   },
   "dependencies": {
-    "@builder.io/plugin-tools": "0.0.5"
+    "@builder.io/plugin-tools": "0.0.10"
   }
 }
