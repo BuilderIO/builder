@@ -11,7 +11,8 @@
   "author": "Shyam Seshadri <shyamseshadri@gmail.com>",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/bigcommerce"
   },
   "license": "MIT",
   "engines": {

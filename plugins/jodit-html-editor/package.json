@@ -14,7 +14,8 @@
   "author": "Nhut Ngo Trusting Social",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/jodit-html-editor"
   },
   "license": "MIT",
   "engines": {

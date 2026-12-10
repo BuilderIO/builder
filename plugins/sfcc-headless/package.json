@@ -10,7 +10,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/sfcc-headless"
   },
   "license": "MIT",
   "engines": {
