@@ -8,6 +8,8 @@
   "workspaces": [
     "*",
     "!example-*",
-    "!shopify-demo"
+    "!shopify-demo",
+    "!range-input",
+    "!rich-text"
   ]
 }
