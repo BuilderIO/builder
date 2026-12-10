@@ -15,6 +15,8 @@ const isPublished = (name, version) => {
   }
 };
 
+const failed = [];
+
 for (const dir of readdirSync(root).sort()) {
   const cwd = join(root, dir);
   if (!existsSync(join(cwd, 'package.json')) || excluded.some(re => re.test(dir))) continue;
@@ -23,9 +25,21 @@ for (const dir of readdirSync(root).sort()) {
   if (isPrivate || version.includes('-') || isPublished(name, version)) continue;
 
   console.log(`Publishing ${name}@${version}`);
-  run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci --workspaces=false' : 'npm install --workspaces=false', cwd);
-  run('npm run build', cwd);
-  run('npm publish --access public', cwd);
-  run(`git tag ${name}@${version}`, root);
-  console.log(`New tag: ${name}@${version}`);
+  try {
+    run(existsSync(join(cwd, 'package-lock.json')) ? 'npm ci --workspaces=false' : 'npm install --workspaces=false', cwd);
+    run('npm run build', cwd);
+    run('npm publish --access public', cwd);
+    run(`git tag ${name}@${version}`, root);
+    // Pushed now because a failure in a later plugin fails the job before changesets/action pushes tags.
+    run(`git push origin refs/tags/${name}@${version}`, root);
+    console.log(`New tag: ${name}@${version}`);
+  } catch (error) {
+    failed.push(`${name}@${version}`);
+    console.log(`::error::Failed to publish ${name}@${version}: ${error.message}`);
+  }
+}
+
+if (failed.length) {
+  console.error(`Failed to publish ${failed.length} plugin(s): ${failed.join(', ')}`);
+  process.exit(1);
 }
