@@ -1,5 +1,12 @@
 # @builder.io/sdk-angular
 
+## 0.27.1
+
+### Patch Changes
+
+- df65d21: Stop rendering an empty `href` attribute on Angular blocks. Blocks without a link no longer get `href=""`, which made `<a>` blocks navigate to the current page when clicked.
+- df65d21: Remove attributes with a null or undefined value from Angular blocks instead of rendering them as empty strings, so Symbol and Raw:Img wrappers no longer get `href=""`.
+
 ## 0.27.0
 
 ### Minor Changes
