@@ -136,5 +136,10 @@
     "node-fetch": "^3.0.0",
     "react": "^16.11.0",
     "rollup-plugin-node-resolve": "^5.2.0"
+  },
+  "overrides": {
+    "rollup-plugin-typescript2": {
+      "tslib": "^2.6.2"
+    }
   }
 }
