@@ -1,5 +1,11 @@
 # @builder.io/sdk-angular
 
+## 0.26.14
+
+### Patch Changes
+
+- 2d41511: Stop warning when the internal Core:Fragment wrapper isn't registered.
+
 ## 0.26.13
 
 ### Patch Changes
