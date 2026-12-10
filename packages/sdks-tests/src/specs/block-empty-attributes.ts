@@ -27,7 +27,7 @@ export const CONTENT = {
     title: 'block-empty-attributes',
     themeId: false,
     blocks: [
-      // A symbol and a columns block have no link, so no attribute should be rendered as href="".
+      // A symbol, a columns block and a Raw:Img have no link, so no attribute should be rendered as href="".
       {
         '@type': '@builder.io/sdk:Element',
         '@version': 2,
@@ -68,6 +68,21 @@ export const CONTENT = {
                 width: 50,
               },
             ],
+          },
+        },
+      },
+      {
+        '@type': '@builder.io/sdk:Element',
+        '@version': 2,
+        id: 'builder-empty-attributes-raw-img',
+        component: {
+          name: 'Raw:Img',
+          options: {
+            image:
+              'https://cdn.builder.io/api/v1/image/assets%2Ff1a790f8c3204b3b8c5c1795aeac4660%2F7054b4049c3745a4a18a537eff0fe74b?width=200',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            aspectRatio: 1,
           },
         },
       },

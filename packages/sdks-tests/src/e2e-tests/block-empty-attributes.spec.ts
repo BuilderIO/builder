@@ -6,7 +6,7 @@ test.describe('Generated blocks attributes', () => {
     test.skip(packageName === 'react-native-74' || packageName === 'react-native-76-fabric');
   });
 
-  test('symbol and columns without a link render no href=""', async ({ page }) => {
+  test('symbol, columns and Raw:Img without a link render no href=""', async ({ page }) => {
     await page.goto('/block-empty-attributes');
 
     await expect(page.getByText('inside symbol')).toBeVisible();
