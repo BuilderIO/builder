@@ -126,7 +126,7 @@
     "lodash.template": "^4.5.0",
     "mobx": "^5.15.4",
     "mobx-react": "^6.1.8",
-    "react": "^16.11.0",
+    "react": "^19.3.1",
     "rollup-plugin-replace": "^2.2.0"
   }
 }
