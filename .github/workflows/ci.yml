@@ -81,6 +81,7 @@ jobs:
             'angular-17',
             'angular-17-ssr',
             'angular-19-ssr',
+            'angular-21-ssr',
           ]
 
     steps:
