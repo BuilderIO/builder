@@ -18,6 +18,15 @@ export function filterAttrs(
 }
 
 /**
+ * Angular SDK: `onClick` goes in `actionAttributes`, which the dynamic tag components bind in their template
+ * (`renderer.listen` cannot be replayed by Angular's event replay).
+ */
+export function splitOnClick(attrs: { [index: string]: any } = {}) {
+  const { onClick, ...rest } = attrs;
+  return { rest, actions: onClick ? { onClick } : {} };
+}
+
+/**
  * Svelte SDK: workaround to dynamically provide event handlers to components/elements.
  * https://svelte.dev/repl/1246699e266f41218a8eeb45b9b58b54?version=3.24.1
  */
