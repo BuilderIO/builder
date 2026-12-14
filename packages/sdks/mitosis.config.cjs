@@ -1,5 +1,8 @@
 const traverse = require('traverse');
 const seedrandom = require('seedrandom');
+const {
+  ANGULAR_HYDRATION_PLUGIN,
+} = require('./mitosis-angular-hydration-plugin.cjs');
 const rng = seedrandom('vue-sdk-seed');
 
 /**
@@ -783,6 +786,7 @@ module.exports = {
         ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN,
         ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN,
         ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN,
+        ANGULAR_HYDRATION_PLUGIN,
       ],
     },
     solid: {
