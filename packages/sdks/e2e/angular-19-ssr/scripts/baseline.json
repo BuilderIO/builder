@@ -1,0 +1,49 @@
+{
+  "description": "/columns, 5 runs, 4x CPU throttle. default = no provideBuilderHydration (ng build). hydration = ng build --configuration=production,hydration.",
+  "default": {
+    "url": "http://localhost:4001/columns",
+    "runCount": 5,
+    "cpuThrottleRate": 4,
+    "generatedAt": "2026-12-14T13:23:49.157Z",
+    "summary": {
+      "ssrHostTagFound": "5/5",
+      "ssrHostHasNgh": "0/5",
+      "ssrHostHasNgSkipHydration": "5/5",
+      "ngConsoleMessagesTotal": 0,
+      "hydrationStats": null,
+      "median": {
+        "domRemoved": 26,
+        "domAdded": 1838,
+        "domReAdded": 10,
+        "fcpMs": 72,
+        "lcpMs": 325,
+        "tbtMs": 144,
+        "contentElements": 557,
+        "longTaskCount": 1
+      }
+    }
+  },
+  "hydration": {
+    "url": "http://localhost:4001/columns",
+    "runCount": 5,
+    "cpuThrottleRate": 4,
+    "generatedAt": "2026-12-14T13:24:10.815Z",
+    "summary": {
+      "ssrHostTagFound": "5/5",
+      "ssrHostHasNgh": "5/5",
+      "ssrHostHasNgSkipHydration": "0/5",
+      "ngConsoleMessagesTotal": 0,
+      "hydrationStats": null,
+      "median": {
+        "domRemoved": 21,
+        "domAdded": 1808,
+        "domReAdded": 0,
+        "fcpMs": 74,
+        "lcpMs": 344,
+        "tbtMs": 155,
+        "contentElements": 556,
+        "longTaskCount": 1
+      }
+    }
+  }
+}
