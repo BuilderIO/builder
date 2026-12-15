@@ -20,7 +20,10 @@ export default function Button(props: ButtonProps) {
         ...useTarget({
           vue: filterAttrs(props.attributes, 'v-on:', false),
           svelte: filterAttrs(props.attributes, 'on:', false),
-          angular: splitOnClick(props.attributes).rest,
+          angular:
+            props.link && props.builderLinkComponent
+              ? props.attributes
+              : splitOnClick(props.attributes).rest,
           default: props.attributes,
         }),
         [getClassPropName()]: `${props.link ? '' : 'builder-button'} ${
@@ -52,7 +55,10 @@ export default function Button(props: ButtonProps) {
       actionAttributes={useTarget({
         vue: filterAttrs(props.attributes, 'v-on:', true),
         svelte: filterAttrs(props.attributes, 'on:', true),
-        angular: splitOnClick(props.attributes).actions,
+        angular:
+          props.link && props.builderLinkComponent
+            ? {}
+            : splitOnClick(props.attributes).actions,
         default: {},
       })}
     >
