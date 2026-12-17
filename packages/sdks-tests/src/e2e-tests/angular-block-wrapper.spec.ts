@@ -27,7 +27,7 @@ test.describe('Angular block wrapper', () => {
     browser,
     packageName,
   }) => {
-    test.skip(!['angular-19-ssr', 'angular-17-ssr'].includes(packageName));
+    test.skip(!['angular-19-ssr', 'angular-21-ssr', 'angular-17-ssr'].includes(packageName));
 
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();

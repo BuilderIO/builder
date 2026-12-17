@@ -1,5 +1,8 @@
 const traverse = require('traverse');
 const seedrandom = require('seedrandom');
+const {
+  ANGULAR_HYDRATION_PLUGIN,
+} = require('./mitosis-angular-hydration-plugin.cjs');
 const rng = seedrandom('vue-sdk-seed');
 
 /**
@@ -505,6 +508,7 @@ import { getBlockWrapperActions } from "./components/block-wrapper.helpers";
 
 @Directive({
   selector: "[builderBlockAttributes]",
+  exportAs: "builderBlockAttributes",
   standalone: true,
 })
 export class BlockWrapperAttributes implements OnChanges, OnDestroy {
@@ -530,15 +534,21 @@ export class BlockWrapperAttributes implements OnChanges, OnDestroy {
 
     const actions = changes["builderBlockActions"];
     if (actions?.currentValue && Object.keys(actions.currentValue).length > 0) {
-      this.setAttributes(actions.currentValue);
+      this.setAttributes(actions.currentValue, true);
     }
   }
 
-  private setAttributes(target: Record<string, any> | undefined) {
+  // The template binds \`(click)\` to this, so Angular can replay clicks from before hydration.
+  onClick(event: Event) {
+    this.builderBlockActions()?.["onClick"]?.(event);
+  }
+
+  private setAttributes(target: Record<string, any> | undefined, skipClick?: boolean) {
     if (!target) return;
     const el = this.elementRef.nativeElement;
 
     Object.keys(target).forEach((key) => {
+      if (skipClick && key === "onClick") return;
       if (key.startsWith("on")) {
         this._listenerFns.get(key)?.();
         this._listenerFns.set(
@@ -595,6 +605,8 @@ const ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN = () => ({
         /<block-wrapper\s+\[Wrapper\]="Tag\(\)"\s+\[block\]="processedBlock\(\)"\s+\[context\]="context\(\)"\s*>([\s\S]*?)<\/block-wrapper>/,
         (blockWrapper, children) => `@if(Tag() === DynamicDiv){
     <div
+      #blockAttributes="builderBlockAttributes"
+      (click)="blockAttributes.onClick($event)"
       [builderBlockAttributes]="getBlockProperties({
         block: processedBlock(),
         context: context()
@@ -783,6 +795,7 @@ module.exports = {
         ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN,
         ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN,
         ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN,
+        ANGULAR_HYDRATION_PLUGIN,
       ],
     },
     solid: {
