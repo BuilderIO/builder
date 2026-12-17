@@ -1,5 +1,15 @@
 # @builder.io/sdk-angular
 
+## 0.28.0
+
+### Minor Changes
+
+- a4132cf: Add opt-in Angular hydration for Builder content. Add `provideBuilderHydration()` to your app config (server and browser) to keep the server-rendered DOM instead of re-rendering it, and to replay clicks on Builder actions that happen before hydration. Content with A/B variants, personalization containers or custom wrappers, and the Builder editor and preview, still skip hydration. Apps that don't add the provider see no change.
+
+### Patch Changes
+
+- a4132cf: Angular: with `provideBuilderHydration()`, clicks on normal blocks and Buttons before hydration finishes are now replayed. Their click action is bound in the template instead of with `renderer.listen`. Blocks that render without a wrapper (Symbol, Form, Input, Select, Textarea, Submit Button, Img, Fragment, Personalization Container) still bind clicks with `renderer.listen`, so early clicks on them are not replayed.
+
 ## 0.27.1
 
 ### Patch Changes
