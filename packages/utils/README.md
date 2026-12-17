@@ -55,7 +55,7 @@ export async function getStaticProps(context) {
 
 ## extendAsyncProps
 
-`extendAsyncProps` works by extending any component options (props) that matches the mapper asynchrnously.
+`extendAsyncProps` works by extending any component options (props) that matches the mapper asynchronously.
 
 ### Example
 
@@ -190,7 +190,7 @@ Builder.registerComponent(ProductsSlider, {
 });
 ```
 
-Notice the different input name between both components, in order to replace `ProductsGrid` with `ProductsSlider` will need to run `transformComponents` specifiying how inputs of one map to the other.
+Notice the different input name between both components, in order to replace `ProductsGrid` with `ProductsSlider` will need to run `transformComponents` specifying how inputs of one map to the other.
 
 ```tsx
 import { transformComponents } from '@builder.io/utils';
@@ -236,7 +236,7 @@ export async function getServerSideProps({
   }
 }
 ```
-note: Pixels will have `alt` by default in next API verison (`v3`);
+note: Pixels will have `alt` by default in next API version (`v3`);
 
 ## Releasing
 

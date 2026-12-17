@@ -160,7 +160,7 @@ export default function MyPage({ builderJson }) {
 
 ### Always include a header and footer
 
-We are not a "blank canvas" page builder. We are meant to be integrated with, and consistent with, an existing site. So always have some placholder header and footer as this is how we recommend using Builder, not as a total blank slate
+We are not a "blank canvas" page builder. We are meant to be integrated with, and consistent with, an existing site. So always have some placeholder header and footer as this is how we recommend using Builder, not as a total blank slate
 
 #### ✅ Good
 ```tsx

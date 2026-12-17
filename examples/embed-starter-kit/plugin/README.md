@@ -20,7 +20,7 @@ npm start
 
 Builder.io support will setup the space for you, pointing to the plugin on localhost, `http://localhost:1268/plugin.system.js`
 
-**NOTE:** Loading http:// content on an https:// website will give you a warning. Be sure to click the shield in the top right of your browser and choose "load unsafe scripts" to allow the http content on Builder's https site when devloping locally
+**NOTE:** Loading http:// content on an https:// website will give you a warning. Be sure to click the shield in the top right of your browser and choose "load unsafe scripts" to allow the http content on Builder's https site when developing locally
 
 <img alt="Load unsafe script example" src="https://i.stack.imgur.com/uSaLL.png">
 
