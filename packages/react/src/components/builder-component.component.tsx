@@ -59,16 +59,24 @@ const instancesMap = new Map<string, Builder>();
 
 // Emotion keeps a reference to the original <head>. If React 18 re-creates the document after a
 // hydration error (seen in Instagram's in-app browser), move Emotion's styles into the live <head>.
-function EmotionHeadGuard({ cache }: { cache: any }) {
-  React.useLayoutEffect(() => {
-    const sheet = cache.sheet;
+class EmotionHeadGuard extends React.Component<{ cache: any }> {
+  componentDidMount() {
+    this.reattach();
+  }
+  componentDidUpdate() {
+    this.reattach();
+  }
+  reattach() {
+    const sheet = this.props.cache.sheet;
     if (sheet.container.isConnected) return;
     sheet.container
       .querySelectorAll('style[data-emotion],style[data-emotion-css]')
       .forEach((tag: Element) => document.head.appendChild(tag));
     sheet.container = document.head;
-  });
-  return null;
+  }
+  render() {
+    return null;
+  }
 }
 
 const EmotionHeadGuardWithCache = withEmotionCache((_props: {}, cache) => {
