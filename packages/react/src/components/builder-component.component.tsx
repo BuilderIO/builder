@@ -1,7 +1,7 @@
 'use client';
 import React, { PropsWithChildren } from 'react';
 import ReactDOM from 'react-dom';
-import { jsx, css } from '@emotion/core';
+import { jsx, css, withEmotionCache } from '@emotion/core';
 import { BuilderContent, getContentWithInfo } from './builder-content.component';
 import { BuilderBlocks } from './builder-blocks.component';
 import {
@@ -56,6 +56,27 @@ function omit<T, K extends keyof T>(obj: T, ...keys: K[]): Omit<T, K> {
 }
 
 const instancesMap = new Map<string, Builder>();
+
+// Emotion keeps a reference to the original <head>. If React 18 re-creates the document after a
+// hydration error (seen in Instagram's in-app browser), move Emotion's styles into the live <head>.
+function EmotionHeadGuard({ cache }: { cache: any }) {
+  React.useLayoutEffect(() => {
+    const sheet = cache.sheet;
+    if (sheet.container.isConnected) return;
+    sheet.container
+      .querySelectorAll('style[data-emotion],style[data-emotion-css]')
+      .forEach((tag: Element) => document.head.appendChild(tag));
+    sheet.container = document.head;
+  });
+  return null;
+}
+
+const EmotionHeadGuardWithCache = withEmotionCache((_props: {}, cache) => {
+  if (!Builder.isBrowser) return null;
+  // Text rules survive the move above; insertRule (speedy) rules would be lost.
+  (cache.sheet as any).isSpeedy = false;
+  return <EmotionHeadGuard cache={cache} />;
+});
 
 const wrapComponent = (info: any) => {
   return (props: any) => {
@@ -1063,6 +1084,7 @@ export class BuilderComponent extends React.Component<
         key={this.state.key}
         ref={ref => (this.ref = ref)}
       >
+        <EmotionHeadGuardWithCache />
         <BuilderMetaContext.Consumer>
           {value => (
             <BuilderMetaContext.Provider
