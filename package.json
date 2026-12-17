@@ -20,7 +20,7 @@
     "nx-cloud": "^19.0.0",
     "octokit": "^2.0.14",
     "prettier": "^3.2.5",
-    "semver": "^7.5.4",
+    "semver": "^7.8.6",
     "zx": "7.2.1"
   },
   "license": "MIT",
