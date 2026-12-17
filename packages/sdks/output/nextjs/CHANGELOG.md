@@ -1,5 +1,23 @@
 # Builder.io Next.js SDK Changelog (@builder.io/sdk-react-nextjs)
 
+## 0.26.14
+
+### Patch Changes
+
+- 2d41511: Stop warning when the internal Core:Fragment wrapper isn't registered.
+
+## 0.26.13
+
+### Patch Changes
+
+- 754cd1a: Fix the Visual Editor picker omitting Global Symbols from other Spaces when using a Gen 2 SDK.
+
+## 0.26.12
+
+### Patch Changes
+
+- 13a743a: Render alt="" on Raw:Img when no alt text is provided
+
 ## 0.26.11
 
 ### Patch Changes

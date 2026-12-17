@@ -14,7 +14,10 @@ import {
   template: `
     <div
       #v
-      (click)="onClick() && onClick()($event)"
+      (click)="
+        onClick() && onClick()($event);
+        actionAttributes()?.onClick && actionAttributes().onClick($event)
+      "
       (mouseenter)="onMouseEnter() && onMouseEnter()($event)"
     >
       <ng-content></ng-content>
@@ -60,7 +63,7 @@ export default class DynamicDiv {
       return;
     }
     this.setAttributes(el, this.attributes());
-    this.setAttributes(el, this.actionAttributes());
+    this.setAttributes(el, this.actionAttributes(), undefined, true);
     this.setAttributes(el, this.showContentProps());
     this.setAttribute(
       el,
@@ -104,7 +107,8 @@ export default class DynamicDiv {
       this.setAttributes(
         el,
         this.actionAttributes(),
-        changes.actionAttributes.currentValue
+        changes.actionAttributes.currentValue,
+        true
       );
     }
     if (changes.showContentProps) {
@@ -135,7 +139,13 @@ export default class DynamicDiv {
       this.setAttribute(el, 'aria-hidden', this.ariaHidden());
   }
 
-  private setAttributes(el: any, value: any, changes?: any) {
+  // `skipClick`: the template listens to `click` itself, so Angular can replay early clicks.
+  private setAttributes(
+    el: any,
+    value: any,
+    changes?: any,
+    skipClick?: boolean
+  ) {
     if (!el) return;
 
     const target = changes ? changes : value;
@@ -143,6 +153,7 @@ export default class DynamicDiv {
     if (!target) return;
 
     Object.keys(target).forEach((key) => {
+      if (skipClick && key === 'onClick') return;
       if (key.startsWith('on')) {
         if (this._listenerFns.has(key)) {
           this._listenerFns.get(key)!();
@@ -155,8 +166,10 @@ export default class DynamicDiv {
             target[key]
           )
         );
+      } else if (target[key] == null) {
+        this.renderer.removeAttribute(el, key);
       } else {
-        this.renderer.setAttribute(el, key, target[key] ?? '');
+        this.renderer.setAttribute(el, key, target[key]);
       }
     });
   }

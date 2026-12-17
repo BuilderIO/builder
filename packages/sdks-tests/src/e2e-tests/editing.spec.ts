@@ -465,13 +465,20 @@ test.describe('Visual Editing', () => {
       sdk,
     }) => {
       test.skip(excludeGen1(sdk));
-      let consoleMsg = '';
-      const msgPromise = page.waitForEvent('console', msg => {
-        if (msg.text().includes('BUILDER_EVENT: builder.sdkInfo')) {
-          consoleMsg = msg.text();
-          return true;
-        }
-        return false;
+      type EmbedderWindow = typeof window & { sdkInfo: Promise<unknown> };
+      await page.addInitScript(() => {
+        if (window !== window.top) return;
+
+        (window as EmbedderWindow).sdkInfo = new Promise(resolve => {
+          window.addEventListener('message', event => {
+            if (
+              event.source === document.querySelector('iframe')?.contentWindow &&
+              event.data?.type === 'builder.sdkInfo'
+            ) {
+              resolve(event.data.data);
+            }
+          });
+        });
       });
       await launchEmbedderAndWaitForSdk({
         page,
@@ -479,10 +486,13 @@ test.describe('Visual Editing', () => {
         path: '/editing',
         sdk,
       });
-      await msgPromise;
 
-      expect(consoleMsg).toContain('modelName: page');
-      expect(consoleMsg).toContain('apiKey: abcd');
+      const sdkInfo = await page.evaluate(() => (window as EmbedderWindow).sdkInfo);
+      expect(sdkInfo).toMatchObject({
+        modelName: 'page',
+        apiKey: 'abcd',
+        supportsGlobalSymbols: true,
+      });
     });
   });
 

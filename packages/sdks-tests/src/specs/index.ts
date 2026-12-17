@@ -18,6 +18,7 @@ import { DEFAULT_STYLES } from './default-styles.js';
 import { DUPLICATE_ATTRIBUTES } from './duplicate-attributes.js';
 import { EDITING_STYLES } from './editing-styles.js';
 import { CONTENT as elementEvents } from './element-events.js';
+import { CONTENT as blockActionsDynamicTag } from './block-actions-dynamic-tag.js';
 import { EXTERNAL_DATA } from './external-data.js';
 import { FORM } from './form.js';
 import { HOMEPAGE } from './homepage.js';
@@ -34,6 +35,8 @@ import { JS_CODE_CONTENT } from './js-code.js';
 import { JS_CODE_CONTEXT_CONTENT, JS_CODE_CONTEXT_HTTP_CONTENT } from './js-code-context.js';
 import { JS_CONTENT_IS_BROWSER } from './js-content-is-browser.js';
 import { CONTENT as linkUrl } from './link-url.js';
+import { CONTENT as blockEmptyHref } from './block-empty-href.js';
+import { CONTENT as blockEmptyAttributes } from './block-empty-attributes.js';
 import { CONTENT as nestedSymbols } from './nested-symbols.js';
 import { REACTIVE_STATE_CONTENT } from './reactive-state.js';
 import { LARGE_REACTIVE_STATE_CONTENT } from './large-reactive-state.js';
@@ -153,6 +156,8 @@ export const PAGES: Record<string, Page> = {
   '/symbol-bindings': { content: symbolBindings },
   '/symbol-with-locale': { content: symbolWithLocale },
   '/link-url': { content: linkUrl },
+  '/block-empty-href': { content: blockEmptyHref },
+  '/block-empty-attributes': { content: blockEmptyAttributes },
   '/symbol-with-input-binding': { content: symbolWithInputBinding },
   '/content-bindings': { content: contentBindings },
   '/content-input-bindings': { content: contentInputBindings, isGen1VisualEditingTest: true },
@@ -179,6 +184,7 @@ export const PAGES: Record<string, Page> = {
     isGen1VisualEditingTest: true,
   },
   '/element-events': { content: elementEvents },
+  '/block-actions-dynamic-tag': { content: blockActionsDynamicTag },
   '/external-data': { content: EXTERNAL_DATA },
   '/show-hide-if': { content: SHOW_HIDE_IF },
   '/show-hide-if-repeats': { content: SHOW_HIDE_IF_REPEATS },
@@ -267,7 +273,7 @@ export const PAGES: Record<string, Page> = {
   '/duplicated-content-using-nested-symbols': { content: DUPLICATED_CONTENT_USING_NESTED_SYMBOLS },
   '/custom-components-nowrap': {
     content: CUSTOM_COMPONENTS_NOWRAP,
-    target: ['angular-17', 'angular-17-ssr', 'angular-19-ssr'],
+    target: ['angular-17', 'angular-17-ssr', 'angular-19-ssr', 'angular-21-ssr'],
   },
   /**
    * For some reason, the `HTTP_REQUESTS` content is missing some values when

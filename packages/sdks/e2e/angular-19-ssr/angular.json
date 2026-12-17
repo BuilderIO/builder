@@ -29,6 +29,9 @@
             "scripts": [],
             "server": "src/main.server.ts",
             "prerender": true,
+            "define": {
+              "BUILDER_HYDRATION": "false"
+            },
             "ssr": {
               "entry": "src/server.ts"
             }
@@ -53,6 +56,11 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "hydration": {
+              "define": {
+                "BUILDER_HYDRATION": "true"
+              }
             }
           },
           "defaultConfiguration": "production"

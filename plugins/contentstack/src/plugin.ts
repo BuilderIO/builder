@@ -183,7 +183,7 @@ registerDataPlugin(
         type: 'string',
         required: true,
         helperText:
-          'https://www.contentstack.com/docs/developers/create-tokens/create-a-delivery-token/',
+          'Use a delivery token for the environment you read from. Do not use a legacy stack-level Access Token (it can read drafts on stacks created before 2020-12-16) or a management token. See https://www.contentstack.com/docs/developers/create-tokens/create-a-delivery-token/',
       },
       {
         name: 'environmentName',

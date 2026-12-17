@@ -1,7 +1,7 @@
 import { useMetadata, useStore, useTarget } from '@builder.io/mitosis';
 import DynamicRenderer from '../../components/dynamic-renderer/dynamic-renderer.lite.jsx';
 import { getClassPropName } from '../../functions/get-class-prop-name.js';
-import { filterAttrs } from '../helpers.js';
+import { filterAttrs, splitOnClick } from '../helpers.js';
 import type { ButtonProps } from './button.types.js';
 
 useMetadata({
@@ -20,6 +20,10 @@ export default function Button(props: ButtonProps) {
         ...useTarget({
           vue: filterAttrs(props.attributes, 'v-on:', false),
           svelte: filterAttrs(props.attributes, 'on:', false),
+          angular:
+            props.link && props.builderLinkComponent
+              ? props.attributes
+              : splitOnClick(props.attributes).rest,
           default: props.attributes,
         }),
         [getClassPropName()]: `${props.link ? '' : 'builder-button'} ${
@@ -51,6 +55,10 @@ export default function Button(props: ButtonProps) {
       actionAttributes={useTarget({
         vue: filterAttrs(props.attributes, 'v-on:', true),
         svelte: filterAttrs(props.attributes, 'on:', true),
+        angular:
+          props.link && props.builderLinkComponent
+            ? {}
+            : splitOnClick(props.attributes).actions,
         default: {},
       })}
     >

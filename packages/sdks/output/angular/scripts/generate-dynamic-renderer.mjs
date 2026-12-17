@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { generateHydrationTwins } from './generate-hydration-twins.mjs';
 
 const PATH_TO_DYNAMIC_RENDERER =
   './src/components/dynamic-renderer/dynamic-renderer.ts';
@@ -62,14 +63,18 @@ const dynamicRendererImports = [
   `import { CommonModule } from '@angular/common';`,
   `import { Component, ElementRef, input, viewChild, Renderer2, SimpleChanges, TemplateRef, ViewContainerRef, signal, computed } from '@angular/core';`,
   `import { isEmptyElement } from './dynamic-renderer.helpers';`,
+  `import { injectTwins } from '../../helpers/builder-hydration';`,
 ];
+
+// Angular replays clicks from before hydration only for template listeners, so `click` is bound in the template.
+const CLICK_LISTENER = `(click)="actionAttributes()?.onClick && actionAttributes().onClick($event)"`;
 
 const dynamicComponentTemplate = (tagName) => {
   const isVoidElement = voidElements.includes(tagName);
   return `
 @Component({
   selector: 'dynamic-${tagName}, Dynamic${capitalize(tagName)}',
-  template: \` <${tagName} #v ${isVoidElement ? '' : '><ng-content></ng-content>'}${isVoidElement ? '/>' : `</${tagName}>`} \`,
+  template: \` <${tagName} #v ${CLICK_LISTENER} ${isVoidElement ? '' : '><ng-content></ng-content>'}${isVoidElement ? '/>' : `</${tagName}>`} \`,
   standalone: true,
   styles: [':host { display: contents; }'],
 })
@@ -81,26 +86,34 @@ export class Dynamic${capitalize(tagName)} {
   v = viewChild<ElementRef>('v');
   _listenerFns = new Map<string, () => void>();
   constructor(private renderer: Renderer2) {}
-  setAttributes(el: any, value: any, changes?: any) {
+  setAttributes(el: any, value: any, changes?: any, skipClick?: boolean) {
     if (!el) return;
     const target = changes ? changes : value;
+    if (!target) return;
     Object.keys(target).forEach((key) => {
+      if (skipClick && key === 'onClick') return;
       if (key.startsWith('on')) {
         if (this._listenerFns.has(key)) {
           this._listenerFns.get(key)!();
         }
         this._listenerFns.set(key, this.renderer.listen(el, key.replace('on', '').toLowerCase(), target[key]));
+      } else if (target[key] == null) {
+        this.renderer.removeAttribute(el, key);
       } else {
-        this.renderer.setAttribute(el, key, target[key] ?? '');
+        this.renderer.setAttribute(el, key, target[key]);
       }
     });
   }
   ngAfterViewInit() {
     this.setAttributes(this.v()?.nativeElement, this.attributes());
+    this.setAttributes(this.v()?.nativeElement, this.actionAttributes(), undefined, true);
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes.attributes) {
       this.setAttributes(this.v()?.nativeElement, this.attributes(), changes.attributes.currentValue);
+    }
+    if (changes.actionAttributes) {
+      this.setAttributes(this.v()?.nativeElement, this.actionAttributes(), changes.actionAttributes.currentValue, true);
     }
   }
   ngOnDestroy() {
@@ -123,38 +136,38 @@ const generateComponents = () => {
       <ng-container *ngIf="tagNameIsString()">
         <ng-container
           *ngComponentOutlet="
-            mappedComponent();
-            inputs: {
+            outlet(mappedComponent());
+            inputs: outletInputs(mappedComponent(), {
               attributes: attributes(),
               actionAttributes: actionAttributes(),
               tagName: tagName()
-            };
-            content: myContent
+            });
+            content: outletContent(mappedComponent())
           "
         ></ng-container>
       </ng-container>
       <ng-container *ngIf="!tagNameIsString() && dynamicTagName() !== ''">
         <ng-container
           *ngComponentOutlet="
-            effectiveTagName();
-            inputs: {
+            outlet(effectiveTagName());
+            inputs: outletInputs(effectiveTagName(), {
               attributes: attributes(),
               actionAttributes: actionAttributes(),
               tagName: tagName()
-            };
-            content: myContent
+            });
+            content: outletContent(effectiveTagName())
           "
         ></ng-container>
       </ng-container>
        <ng-container *ngIf="!tagNameIsString() && dynamicTagName() === ''">
         <ng-container
           *ngComponentOutlet="
-            effectiveTagName();
-            inputs: {
+            outlet(effectiveTagName());
+            inputs: outletInputs(effectiveTagName(), {
               attributes: attributes(),
               actionAttributes: actionAttributes(),
-            };
-            content: myContent
+            });
+            content: outletContent(effectiveTagName())
           "
         ></ng-container>
       </ng-container>
@@ -162,12 +175,12 @@ const generateComponents = () => {
     <ng-container *ngIf="!!isEmptyElement(effectiveTagName())">
       <ng-container
         *ngComponentOutlet="
-          effectiveTagName();
-          inputs: {
+          outlet(effectiveTagName());
+          inputs: outletInputs(effectiveTagName(), {
             attributes: attributes(),
             actionAttributes: actionAttributes(),
-          };
-          content: myContent
+          });
+          content: outletContent(effectiveTagName())
         "
       ></ng-container>
     </ng-container>
@@ -188,6 +201,27 @@ export default class DynamicRenderer {
   private _processedTagName = signal<any>(null);
 
   myContent?: any[][];
+
+  private twins = injectTwins();
+
+  // When hydrating, the twin of the tag component renders the children from a template instead of projected nodes.
+  private twinOf(component: any) {
+    return this.twins?.get(component);
+  }
+
+  outlet(component: any) {
+    return this.twinOf(component) || component;
+  }
+
+  outletInputs(component: any, inputs: any) {
+    return this.twinOf(component)
+      ? { ...inputs, builderChildren: this.tagnameTemplateRef() }
+      : inputs;
+  }
+
+  outletContent(component: any) {
+    return this.twinOf(component) ? undefined : this.myContent;
+  }
 
   tagNameIsString = computed(() => typeof this.TagName() === 'string');
   
@@ -223,7 +257,9 @@ export default class DynamicRenderer {
     } else {
       this._processedTagName.set(this.TagName());
     }
-    this.myContent = [this.vcRef.createEmbeddedView(this.tagnameTemplateRef()).rootNodes];
+    if (!this.twinOf(this._processedTagName())) {
+      this.myContent = [this.vcRef.createEmbeddedView(this.tagnameTemplateRef()).rootNodes];
+    }
   }
 }
 `;
@@ -254,6 +290,13 @@ export default class DynamicRenderer {
           this._element = this.renderer.createElement(this.tagName());
           this.renderer.appendChild(this.hostRef.nativeElement, this._element);
           this.setAttributes(this._element, this.attributes());
+          this.setAttributes(this._element, this.actionAttributes());
+        }
+      }
+
+      ngOnChanges(changes: SimpleChanges) {
+        if (this._element && changes.actionAttributes) {
+          this.setAttributes(this._element, changes.actionAttributes.currentValue);
         }
       }
 
@@ -276,8 +319,10 @@ export default class DynamicRenderer {
             }
             const eventType = key.replace('on', '').toLowerCase();
             this._listenerFns.set(key, this.renderer.listen(el, eventType, attributes[key]));
+          } else if (attributes[key] == null) {
+            this.renderer.removeAttribute(el, key);
           } else {
-            this.renderer.setAttribute(el, key, attributes[key] ?? '');
+            this.renderer.setAttribute(el, key, attributes[key]);
           }
         });
       }
@@ -289,3 +334,4 @@ export default class DynamicRenderer {
 };
 
 generateComponents();
+generateHydrationTwins({ htmlElements, voidElements });

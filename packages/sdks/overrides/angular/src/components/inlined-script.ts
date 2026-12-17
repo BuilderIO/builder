@@ -33,6 +33,19 @@ export default class InlinedScript {
   ) {}
 
   ngOnInit() {
+    // Hydrating: the server already rendered the script into the host. Creating it again would run it twice.
+    const rendered = this.elRef.nativeElement.children as
+      | HTMLCollection
+      | undefined;
+    if (
+      rendered &&
+      Array.from(rendered).some(
+        (el) =>
+          el.tagName === 'SCRIPT' && el.getAttribute('data-id') === this.id()
+      )
+    ) {
+      return;
+    }
     const script = this.renderer.createElement('script');
     script.text = this.scriptStr();
     this.renderer.setAttribute(script, 'data-id', this.id());

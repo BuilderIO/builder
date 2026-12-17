@@ -12,7 +12,8 @@
   "author": "Jonathan St-Jean (jonathan@wecre8websites.com)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/BuilderIO/builder/tree/main/plugins/localized-preview"
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/localized-preview"
   },
   "license": "MIT",
   "engines": {

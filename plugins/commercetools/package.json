@@ -1,6 +1,6 @@
 {
   "name": "@builder.io/plugin-commercetools",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "",
   "keywords": [],
   "main": "dist/plugin.system.js",
@@ -11,7 +11,8 @@
   "author": "Steve Sewell <steve@builder.io>",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/commercetools"
   },
   "license": "MIT",
   "engines": {

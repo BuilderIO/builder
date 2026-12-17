@@ -22,7 +22,7 @@ registerDataPlugin(
       },
       {
         name: 'accessToken',
-        type: 'string',
+        type: 'password',
         required: true,
         helperText:
           'Get your access token, from your contentful space settings > API Keys https://www.contentful.com/developers/docs/references/authentication/',
@@ -63,10 +63,13 @@ registerDataPlugin(
     return {
       async getResourceTypes() {
         const contentTypes = await client.getContentTypes({ limit: contentTypesLimit });
-        const buildUrl = (url: string, locale: string, single = false) => {
-          return `${appState.config.apiRoot()}/api/v1/contentful-proxy?${
+        // Saved bindings carry only the query. The server adds the space's saved token and host.
+        const buildUrl = (params: string, locale: string, single = false) => {
+          return `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+            pluginId
+          )}&apiKey=${encodeURIComponent(appState.user.apiKey)}&${
             locale ? `locale=${locale}&` : ''
-          }single=${single}&select=fields&url=${encodeURIComponent(url)}`;
+          }single=${single}&${params}`;
         };
 
         const locales = await client.getLocales();
@@ -159,11 +162,12 @@ registerDataPlugin(
           toUrl: (userOptions: any) => {
             const { locale, ...options } = userOptions;
             // by entry
-            // https://cdn.contentful.com/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}?access_token={access_token}
             if (options.entry) {
-              // todo: maybe environment should be an input
               return buildUrl(
-                `https://cdn.contentful.com/spaces/${spaceId}/environments/${environment}/entries?access_token=${accessToken}&content_type=${type.sys.id}&sys.id=${options.entry}&include=10`,
+                qs.stringify(
+                  { 'sys.id': options.entry, content_type: type.sys.id, include: 10 },
+                  { skipNulls: true }
+                ),
                 locale,
                 true
               );
@@ -181,14 +185,11 @@ registerDataPlugin(
             }
 
             const params = qs.stringify(
-              { ...options, fields, access_token: accessToken, content_type: type.sys.id },
+              { ...options, fields, content_type: type.sys.id },
               { allowDots: true, skipNulls: true }
             );
             // by query
-            return buildUrl(
-              `https://cdn.contentful.com/spaces/${spaceId}/environments/${environment}/entries?${params}`,
-              locale
-            );
+            return buildUrl(params, locale);
           },
         }));
       },

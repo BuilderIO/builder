@@ -45,6 +45,10 @@ export const getComponent = ({
 
   const ref = registeredComponents[componentName];
 
+  if (!ref && componentName === 'Core:Fragment') {
+    return undefined;
+  }
+
   if (!ref || checkIsComponentRestricted(ref, model)) {
     // TODO: Public doc page with more info about this message
     console.warn(`

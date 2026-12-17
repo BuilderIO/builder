@@ -1,6 +1,6 @@
 {
   "name": "@builder.io/plugin-bigcommerce",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "",
   "keywords": [],
   "main": "dist/plugin.system.js",
@@ -11,7 +11,8 @@
   "author": "Shyam Seshadri <shyamseshadri@gmail.com>",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/bigcommerce"
   },
   "license": "MIT",
   "engines": {

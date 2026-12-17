@@ -3,6 +3,7 @@ import serve from 'rollup-plugin-serve';
 import esbuild from 'rollup-plugin-esbuild';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import json from '@rollup/plugin-json';
+import commonjs from '@rollup/plugin-commonjs';
 const SERVE = process.env.SERVE === 'true';
 
 const pkg = require('./package.json');
@@ -36,6 +37,7 @@ export default {
     }),
     json(),
     nodeResolve({ mainFields: ['module', 'browser'] }),
+    commonjs(),
     esbuild(),
 
     ...(SERVE

@@ -9,7 +9,11 @@ import {
   provideClientHydration,
   withEventReplay,
 } from '@angular/platform-browser';
+import { provideBuilderHydration } from '@builder.io/sdk-angular';
 import { routes } from './app.routes';
+
+// Set by `define` in angular.json. `ng build --configuration=production,hydration` turns it on.
+declare const BUILDER_HYDRATION: boolean;
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,5 +21,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideClientHydration(withEventReplay()),
     provideHttpClient(withFetch()),
+    ...(BUILDER_HYDRATION ? [provideBuilderHydration()] : []),
   ],
 };

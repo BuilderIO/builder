@@ -15,7 +15,7 @@ registerCommercePlugin(
       },
       {
         name: 'accessToken',
-        type: 'string',
+        type: 'password',
         required: true,
       },
     ],
@@ -24,18 +24,20 @@ registerCommercePlugin(
   settings => {
     const basicCache = new Map();
 
-    const storeHash = settings.get('storeHash');
-    const accessKey = settings.get('accessToken');
-
-    const baseUrl = (url: string) => {
-      const endUrl = `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/${url}`;
-      return `https://cdn.builder.io/api/v1/proxy-api?url=${encodeURIComponent(endUrl)}`;
-    };
-
-    const headers = {
-      'X-Auth-Token': accessKey,
-      Accept: 'application/json; charset=utf-8',
-      'Content-Type': 'application/json',
+    // The access token stays on the server: every read goes through the public plugin proxy,
+    // which adds it and uses the saved store hash.
+    const proxyUrl = `${appState.config.apiRoot()}/api/v1/plugin-proxy?pluginId=${encodeURIComponent(
+      pkg.name
+    )}&apiKey=${appState.user.apiKey}`;
+    const proxyRequest = (resource: 'product' | 'category', params: Record<string, string>) =>
+      `${proxyUrl}&resource=${resource}&${new URLSearchParams(params).toString()}`;
+    const readJson = async (res: Response) => {
+      const data = await res.json();
+      if (!res.ok) {
+        appState.snackBar.show(`Error loading from BigCommerce, check console for details`, 15000);
+        throw new Error(data?.message || `BigCommerce request failed (${res.status})`);
+      }
+      return data;
     };
 
     const transformResource = (resource: any) => ({
@@ -55,8 +57,8 @@ registerCommercePlugin(
           // https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/products/${product_id}
           const product =
             basicCache.get(key) ||
-            (await fetch(baseUrl(`products/${id}?include=primary_image`), { headers })
-              .then(res => res.json())
+            (await fetch(proxyRequest('product', { id }))
+              .then(readJson)
               .then(res => res.data)
               .then(transformResource));
           basicCache.set(key, product);
@@ -64,13 +66,9 @@ registerCommercePlugin(
         },
 
         async search(search: string) {
-          let queryParams = '?limit=100&include=primary_image';
-          queryParams += search ? `&keyword=${search}` : '';
-          const response: any = await fetch(baseUrl(`products${queryParams}`), {
-            headers,
-          }).then(res => {
-            return res.json();
-          });
+          const response: any = await fetch(
+            proxyRequest('product', { limit: '100', ...(search && { query: search }) })
+          ).then(readJson);
           return response.data.map(transformResource);
         },
 
@@ -78,8 +76,8 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              url: baseUrl(`products/${id}`),
-              headers,
+              url: proxyRequest('product', { id }),
+              method: 'GET',
             },
             options: {
               product: id,
@@ -92,8 +90,8 @@ registerCommercePlugin(
           const key = `${id}categoryById`;
           const category =
             basicCache.get(key) ||
-            (await fetch(baseUrl(`categories/${id}`), { headers })
-              .then(res => res.json())
+            (await fetch(proxyRequest('category', { id }))
+              .then(readJson)
               .then(res => res.data)
               .then(transformResource));
           basicCache.set(key, category);
@@ -101,13 +99,9 @@ registerCommercePlugin(
         },
 
         async search(search: string) {
-          let queryParams = '?limit=100';
-          queryParams += search ? `&keyword=${search}` : '';
-          const response: any = await fetch(baseUrl(`categories${queryParams}`), {
-            headers,
-          }).then(res => {
-            return res.json();
-          });
+          const response: any = await fetch(
+            proxyRequest('category', { limit: '100', ...(search && { query: search }) })
+          ).then(readJson);
           return response.data.map(transformResource);
         },
 
@@ -115,8 +109,8 @@ registerCommercePlugin(
           return {
             '@type': '@builder.io/core:Request',
             request: {
-              url: baseUrl(`categories/${id}`),
-              headers,
+              url: proxyRequest('category', { id }),
+              method: 'GET',
             },
             options: {
               category: id,
@@ -125,7 +119,7 @@ registerCommercePlugin(
         },
       },
     };
-    appState.registerDataPlugin(getDataConfig(service, headers));
+    appState.registerDataPlugin(getDataConfig(service, proxyRequest));
 
     return service;
   }

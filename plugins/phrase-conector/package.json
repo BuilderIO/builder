@@ -11,7 +11,8 @@
   "author": "Steve Sewell <steve@builder.io>",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/BuilderIO/builder.git",
+    "directory": "plugins/phrase-conector"
   },
   "license": "MIT",
   "engines": {
