@@ -1,7 +1,7 @@
 'use client';
 import React, { PropsWithChildren } from 'react';
 import ReactDOM from 'react-dom';
-import { jsx, css } from '@emotion/core';
+import { jsx, css, withEmotionCache } from '@emotion/core';
 import { BuilderContent, getContentWithInfo } from './builder-content.component';
 import { BuilderBlocks } from './builder-blocks.component';
 import {
@@ -56,6 +56,36 @@ function omit<T, K extends keyof T>(obj: T, ...keys: K[]): Omit<T, K> {
 }
 
 const instancesMap = new Map<string, Builder>();
+
+// Emotion keeps a reference to the original <head>. If React 18 re-creates the document after a
+// hydration error (seen in Instagram's in-app browser), move Emotion's styles into the live <head>.
+function reattachEmotion(cache: any) {
+  const sheet = cache.sheet;
+  if (sheet.container.isConnected) return;
+  sheet.container
+    .querySelectorAll('style[data-emotion],style[data-emotion-css]')
+    .forEach((tag: Element) => document.head.appendChild(tag));
+  sheet.container = document.head;
+}
+
+class EmotionHeadGuard extends React.Component<{ cache: any }> {
+  componentDidMount() {
+    reattachEmotion(this.props.cache);
+  }
+  componentDidUpdate() {
+    reattachEmotion(this.props.cache);
+  }
+  render() {
+    return null;
+  }
+}
+
+const EmotionHeadGuardWithCache = withEmotionCache((_props: {}, cache) => {
+  if (!Builder.isBrowser) return null;
+  // Runs before the content renders, so its new rules go to the live <head>.
+  reattachEmotion(cache);
+  return <EmotionHeadGuard cache={cache} />;
+});
 
 const wrapComponent = (info: any) => {
   return (props: any) => {
@@ -1063,6 +1093,7 @@ export class BuilderComponent extends React.Component<
         key={this.state.key}
         ref={ref => (this.ref = ref)}
       >
+        <EmotionHeadGuardWithCache />
         <BuilderMetaContext.Consumer>
           {value => (
             <BuilderMetaContext.Provider
