@@ -59,20 +59,21 @@ const instancesMap = new Map<string, Builder>();
 
 // Emotion keeps a reference to the original <head>. If React 18 re-creates the document after a
 // hydration error (seen in Instagram's in-app browser), move Emotion's styles into the live <head>.
+function reattachEmotion(cache: any) {
+  const sheet = cache.sheet;
+  if (sheet.container.isConnected) return;
+  sheet.container
+    .querySelectorAll('style[data-emotion],style[data-emotion-css]')
+    .forEach((tag: Element) => document.head.appendChild(tag));
+  sheet.container = document.head;
+}
+
 class EmotionHeadGuard extends React.Component<{ cache: any }> {
   componentDidMount() {
-    this.reattach();
+    reattachEmotion(this.props.cache);
   }
   componentDidUpdate() {
-    this.reattach();
-  }
-  reattach() {
-    const sheet = this.props.cache.sheet;
-    if (sheet.container.isConnected) return;
-    sheet.container
-      .querySelectorAll('style[data-emotion],style[data-emotion-css]')
-      .forEach((tag: Element) => document.head.appendChild(tag));
-    sheet.container = document.head;
+    reattachEmotion(this.props.cache);
   }
   render() {
     return null;
@@ -81,8 +82,8 @@ class EmotionHeadGuard extends React.Component<{ cache: any }> {
 
 const EmotionHeadGuardWithCache = withEmotionCache((_props: {}, cache) => {
   if (!Builder.isBrowser) return null;
-  // Text rules survive the move above; insertRule (speedy) rules would be lost.
-  (cache.sheet as any).isSpeedy = false;
+  // Runs before the content renders, so its new rules go to the live <head>.
+  reattachEmotion(cache);
   return <EmotionHeadGuard cache={cache} />;
 });
 
