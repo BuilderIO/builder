@@ -17,7 +17,7 @@ import { isEditing } from '../../functions/is-editing.js';
 import { isPreviewing } from '../../functions/is-previewing.js';
 import { getDefaultCanTrack } from '../../helpers/canTrack.js';
 import { userAttributesService } from '../../helpers/user-attributes.js';
-import { filterAttrs } from '../helpers.js';
+import { filterAttrs, splitOnClick } from '../helpers.js';
 import {
   checkShouldRenderVariants,
   DEFAULT_INDEX,
@@ -70,6 +70,7 @@ export default function PersonalizationContainer(
         ...useTarget({
           vue: filterAttrs(props.attributes, 'v-on:', false),
           svelte: filterAttrs(props.attributes, 'on:', false),
+          angular: splitOnClick(props.attributes).rest,
           default: props.attributes,
         }),
         ...useTarget({

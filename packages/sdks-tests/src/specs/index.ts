@@ -18,6 +18,7 @@ import { DEFAULT_STYLES } from './default-styles.js';
 import { DUPLICATE_ATTRIBUTES } from './duplicate-attributes.js';
 import { EDITING_STYLES } from './editing-styles.js';
 import { CONTENT as elementEvents } from './element-events.js';
+import { CONTENT as angularClickBlocks } from './angular-click-blocks.js';
 import { CONTENT as blockActionsDynamicTag } from './block-actions-dynamic-tag.js';
 import { EXTERNAL_DATA } from './external-data.js';
 import { FORM } from './form.js';
@@ -184,6 +185,7 @@ export const PAGES: Record<string, Page> = {
     isGen1VisualEditingTest: true,
   },
   '/element-events': { content: elementEvents },
+  '/angular-click-blocks': { content: angularClickBlocks },
   '/block-actions-dynamic-tag': { content: blockActionsDynamicTag },
   '/external-data': { content: EXTERNAL_DATA },
   '/show-hide-if': { content: SHOW_HIDE_IF },

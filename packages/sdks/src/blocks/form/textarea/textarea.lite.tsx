@@ -1,5 +1,5 @@
 import { useMetadata, useTarget } from '@builder.io/mitosis';
-import { filterAttrs } from '../../helpers.js';
+import { filterAttrs, splitOnClick } from '../../helpers.js';
 /**
  * This import is used by the Svelte SDK. Do not remove.
  */
@@ -35,6 +35,7 @@ export default function Textarea(props: TextareaProps) {
       {...useTarget({
         vue: filterAttrs(props.attributes, 'v-on:', true),
         svelte: filterAttrs(props.attributes, 'on:', true),
+        angular: splitOnClick(props.attributes).rest,
         default: props.attributes,
       })}
       placeholder={props.placeholder}
