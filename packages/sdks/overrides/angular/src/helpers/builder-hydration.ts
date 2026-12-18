@@ -1,6 +1,5 @@
 import { inject, InjectionToken, reflectComponentType } from '@angular/core';
 import { hasPersonalizationContainer } from '../blocks/personalization-container/helpers';
-import { getVariants } from '../components/content-variants/helpers';
 import type { BuilderContent } from '../types/builder-content';
 
 export interface BuilderHydration {
@@ -43,8 +42,8 @@ export const getChildrenMode = (
 
 /**
  * Whether Content keeps `ngSkipHydration`. Content is only hydrated when the app opted in and
- * what the server renders is what the browser renders: no A/B variants, no personalization
- * containers (both resolved in the browser), no custom wrappers, and not inside the
+ * what the server renders is what the browser renders: no personalization
+ * containers (resolved in the browser), no custom wrappers, and not inside the
  * Builder editor or preview.
  */
 export const shouldSkipBuilderHydration = (input: {
@@ -58,8 +57,6 @@ export const shouldSkipBuilderHydration = (input: {
     !input.optIn ||
     input.customWrapper ||
     !content ||
-    !!content.testVariationId ||
-    getVariants(content).length > 0 ||
     hasPersonalizationContainer(content) ||
     /builder\.(preview|frameEditing)=/.test(input.search || '')
   );
