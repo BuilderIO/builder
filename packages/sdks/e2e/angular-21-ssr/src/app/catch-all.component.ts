@@ -24,17 +24,47 @@ interface BuilderProps {
   standalone: true,
   template: `
     @if (content) {
-      <builder-content
-        [model]="model"
-        [content]="content"
-        [apiKey]="apiKey"
-        [customComponents]="customComponents"
-        [data]="data"
-        [apiHost]="apiHost"
-        [locale]="locale"
-        [trustedHosts]="trustedHosts"
-        [canTrack]="canTrack"
-      ></builder-content>
+      @if (defer === 'viewport') {
+        @defer (hydrate on viewport) {
+          <builder-content
+            [model]="model"
+            [content]="content"
+            [apiKey]="apiKey"
+            [customComponents]="customComponents"
+            [data]="data"
+            [apiHost]="apiHost"
+            [locale]="locale"
+            [trustedHosts]="trustedHosts"
+            [canTrack]="canTrack"
+          ></builder-content>
+        }
+      } @else if (defer === 'interaction') {
+        @defer (hydrate on interaction; hydrate on hover) {
+          <builder-content
+            [model]="model"
+            [content]="content"
+            [apiKey]="apiKey"
+            [customComponents]="customComponents"
+            [data]="data"
+            [apiHost]="apiHost"
+            [locale]="locale"
+            [trustedHosts]="trustedHosts"
+            [canTrack]="canTrack"
+          ></builder-content>
+        }
+      } @else {
+        <builder-content
+          [model]="model"
+          [content]="content"
+          [apiKey]="apiKey"
+          [customComponents]="customComponents"
+          [data]="data"
+          [apiHost]="apiHost"
+          [locale]="locale"
+          [trustedHosts]="trustedHosts"
+          [canTrack]="canTrack"
+        ></builder-content>
+      }
     } @else {
       <div>404 - Content not found</div>
     }
@@ -53,6 +83,9 @@ export class CatchAllComponent {
   customComponents: RegisteredComponent[] = customComponents;
 
   private route = inject(ActivatedRoute);
+
+  // `?defer=viewport|interaction` wraps the content in an incremental-hydration `@defer` block (perf measurements).
+  defer: string | undefined = this.route.snapshot.queryParams['defer'];
 
   // Content is fetched by builderPropsResolver before this component is created, so the
   // first client render already has it and matches the server markup.

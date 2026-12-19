@@ -1,15 +1,22 @@
 // Measures Builder content hydration cost for the Angular 19 SSR app.
 // Usage: BASE_URL=http://localhost:4000 node scripts/measure-hydration.mjs [path] [runs] > out.json
 //
+// `--gate` runs /columns and /block-actions-dynamic-tag/ with ?defer=none|viewport|interaction,
+// compares the medians with scripts/baseline.json (`gate` key) and exits 1 on a regression or any
+// NG0 console message. Build with `--configuration=production,hydration` first.
+//
 // Build the app with `ng build --configuration=production,hydration` to measure the opt-in
 // (`provideBuilderHydration()`), or with the default configuration to measure the default.
 // A development build (`--configuration=development,hydration`) also logs Angular's hydration
 // errors (NG05xx) and stats, which the script collects.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4000';
-const PATH = process.argv[2] || '/';
-const RUNS = Number(process.argv[3] || process.env.RUNS || 10);
+const GATE = process.argv.includes('--gate');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const PATH = args[0] || '/';
+const RUNS = Number(args[1] || process.env.RUNS || 10);
 const CPU_THROTTLE = Number(process.env.CPU_THROTTLE || 4);
 const HOST = 'content-component';
 
@@ -77,7 +84,7 @@ const checkSsrHtml = async (url) => {
   };
 };
 
-const runOnce = async (browser, url) => {
+const runOnce = async (browser, url, clickTarget) => {
   const ssr = await checkSsrHtml(url);
   const context = await browser.newContext();
   await context.addInitScript(initScript);
@@ -86,11 +93,11 @@ const runOnce = async (browser, url) => {
   let hydrationStats = null;
   page.on('console', (msg) => {
     const text = msg.text();
-    if (/NG05\d\d/.test(text)) ngConsole.push(text.slice(0, 300));
+    if (/NG0\d+/.test(text)) ngConsole.push(text.slice(0, 300));
     if (/Angular hydrated/.test(text)) hydrationStats = text.slice(0, 300);
   });
   page.on('pageerror', (err) => {
-    if (/NG05\d\d/.test(err.message))
+    if (/NG0\d+/.test(err.message))
       ngConsole.push(`pageerror: ${err.message.slice(0, 300)}`);
   });
 
@@ -99,6 +106,33 @@ const runOnce = async (browser, url) => {
 
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector(HOST, { timeout: 15000 });
+  // Early click: right after load, before hydration settles.
+  let click = null;
+  if (clickTarget) {
+    // Clicked and timed inside the page, so Playwright round trips do not count as latency.
+    click = await page.evaluate(
+      (label) =>
+        new Promise((resolve) => {
+          const el = [...document.querySelectorAll('body *')].find(
+            (e) => !e.children.length && e.textContent === `${label} block`
+          );
+          const done = `${label}: clicked`;
+          const t0 = performance.now();
+          const finish = (handled) => {
+            observer.disconnect();
+            clearTimeout(timer);
+            resolve({ handled, latencyMs: Math.round(performance.now() - t0) });
+          };
+          const observer = new MutationObserver(() => {
+            if (document.body.textContent.includes(done)) finish(true);
+          });
+          observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+          const timer = setTimeout(() => finish(false), 4000);
+          el.click();
+        }),
+      clickTarget
+    );
+  }
   // Let hydration (or the re-render) settle.
   await page.waitForTimeout(2000);
 
@@ -123,6 +157,7 @@ const runOnce = async (browser, url) => {
   await context.close();
   return {
     ssrHtml: ssr,
+    click,
     ...result,
     hydrationStats,
     ngConsoleMessages: ngConsole,
@@ -176,7 +211,86 @@ const main = async () => {
   console.log(JSON.stringify(out, null, 2));
 };
 
-main().catch((err) => {
+const TBT_SLACK = { factor: 1.5, ms: 50 };
+const worse = (value, base) => value > base * TBT_SLACK.factor + TBT_SLACK.ms;
+
+const gateMain = async () => {
+  const baseline = JSON.parse(
+    readFileSync(new URL('./baseline.json', import.meta.url), 'utf8')
+  ).gate;
+  const failures = [];
+  const table = [];
+  const browser = await chromium.launch();
+  try {
+    const columnsUrl = new URL('/columns', BASE_URL).toString();
+    const columns = [];
+    for (let i = 0; i < RUNS; i++) columns.push(await runOnce(browser, columnsUrl));
+    const check = (label, runs) => {
+      const ngMsgs = runs.flatMap((r) => r.ngConsoleMessages);
+      if (ngMsgs.length) failures.push(`${label}: NG0 console messages: ${ngMsgs[0]}`);
+      if (runs.some((r) => !r.ssrHtml.hostHasNgh || r.ssrHtml.hostHasNgSkipHydration))
+        failures.push(`${label}: SSR host is not hydratable (needs ngh, no ngSkipHydration)`);
+    };
+    check('/columns', columns);
+    const col = {
+      tbt: median(columns.map((r) => r.tbtMs)),
+      reAdded: median(columns.map((r) => r.domReAdded)),
+    };
+    table.push({ row: '/columns', tbt: col.tbt, reAdded: col.reAdded });
+    if (worse(col.tbt, baseline.columns.tbt))
+      failures.push(`/columns: TBT ${col.tbt} > baseline ${baseline.columns.tbt}`);
+    if (col.reAdded > baseline.columns.reAdded)
+      failures.push(`/columns: re-added ${col.reAdded} > baseline ${baseline.columns.reAdded}`);
+
+    for (const defer of ['none', 'viewport', 'interaction']) {
+      const base = baseline.defer[defer];
+      const url = new URL(`/block-actions-dynamic-tag/?defer=${defer}`, BASE_URL).toString();
+      const res = {};
+      const all = [];
+      for (const target of ['div', 'button']) {
+        const runs = [];
+        for (let i = 0; i < RUNS; i++) runs.push(await runOnce(browser, url, target));
+        res[target] = {
+          tbt: median(runs.map((r) => r.tbtMs)),
+          latency: median(runs.map((r) => r.click.latencyMs)),
+          handled: runs.filter((r) => r.click.handled).length,
+          reAdded: median(runs.map((r) => r.domReAdded)),
+        };
+        all.push(...runs);
+      }
+      check(`defer=${defer}`, all);
+      for (const target of ['div', 'button']) {
+        const r = res[target];
+        if (r.handled < RUNS)
+          failures.push(`defer=${defer} ${target}: early clicks handled ${r.handled}/${RUNS}`);
+        if (worse(r.tbt, base.tbt[target]))
+          failures.push(`defer=${defer} ${target}: TBT ${r.tbt} > baseline ${base.tbt[target]}`);
+        if (worse(r.latency, base.latency[target]))
+          failures.push(
+            `defer=${defer} ${target}: click latency ${r.latency} > baseline ${base.latency[target]}`
+          );
+        if (r.reAdded > base.reAdded)
+          failures.push(`defer=${defer} ${target}: re-added ${r.reAdded} > baseline ${base.reAdded}`);
+      }
+      table.push({
+        row: `defer=${defer}`,
+        tbt: `${res.div.tbt} / ${res.button.tbt}`,
+        click: `${res.div.handled}/${RUNS}, ${res.div.latency} / ${res.button.latency}`,
+        reAdded: res.div.reAdded,
+      });
+    }
+  } finally {
+    await browser.close();
+  }
+  console.table(table);
+  if (failures.length) {
+    console.error(`GATE FAILED:\n${failures.map((f) => `- ${f}`).join('\n')}`);
+    process.exit(1);
+  }
+  console.log('GATE PASSED');
+};
+
+(GATE ? gateMain : main)().catch((err) => {
   console.error(err);
   process.exit(1);
 });

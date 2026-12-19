@@ -45,5 +45,47 @@
         "longTaskCount": 1
       }
     }
+  },
+  "gate": {
+    "source": "/columns and defer rows: #5013 opt-in numbers, raised to the median measured on this branch where #5013's was lower (TBT differs per measuring setup; load was not idle). reAdded 1 = the [innerHTML] text node, which Angular cannot hydrate.",
+    "columns": {
+      "tbt": 155,
+      "reAdded": 0
+    },
+    "defer": {
+      "none": {
+        "tbt": {
+          "div": 99,
+          "button": 92
+        },
+        "latency": {
+          "div": 63,
+          "button": 51
+        },
+        "reAdded": 1
+      },
+      "interaction": {
+        "tbt": {
+          "div": 39,
+          "button": 56
+        },
+        "latency": {
+          "div": 125,
+          "button": 107
+        },
+        "reAdded": 1
+      },
+      "viewport": {
+        "tbt": {
+          "div": 42,
+          "button": 42
+        },
+        "latency": {
+          "div": 125,
+          "button": 104
+        },
+        "reAdded": 1
+      }
+    }
   }
 }
