@@ -71,6 +71,16 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+The content must be ready on the first client render, so load it in a route resolver (or read it from transfer state) and pass it to `<builder-content>` right away. If the component sets `content` later, for example after an `await` in `ngOnInit`, the first client render has no `builder-content`. Angular then discards the server DOM and renders it again, which shows when scripts load late:
+
+```ts
+export const routes: Routes = [
+  { path: '**', component: CatchAllComponent, resolve: { builderProps: builderPropsResolver } },
+];
+
+// in the component: `this.content = inject(ActivatedRoute).snapshot.data['builderProps'].content`
+```
+
 Click actions set in Builder are replayed if they happen before hydration finishes. Content with A/B variants, personalization containers or a custom wrapper, and content inside the Builder editor or preview, still skip hydration.
 
 ## Mitosis

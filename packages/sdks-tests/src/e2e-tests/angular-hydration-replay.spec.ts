@@ -13,9 +13,8 @@ test.describe('Angular hydration: early click replay', () => {
     page,
     packageName,
   }) => {
-    // angular-17-ssr: Angular 17 has no event replay. angular-21-ssr: at the moment opt-in Content re-renders
-    // its whole DOM there (also without this change), so there is no server DOM left to replay on.
-    test.skip(packageName !== 'angular-19-ssr');
+    // angular-17-ssr: Angular 17 has no event replay.
+    test.skip(packageName !== 'angular-19-ssr' && packageName !== 'angular-21-ssr');
 
     const html = await (await page.request.get('/element-events')).text();
     test.skip(
