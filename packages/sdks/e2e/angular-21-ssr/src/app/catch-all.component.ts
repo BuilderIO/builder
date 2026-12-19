@@ -1,17 +1,10 @@
 import { Component, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-// fails because type imports cannot be injected
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { ActivatedRoute } from '@angular/router';
 import {
   Content,
-  _processContentResult,
-  fetchOneEntry,
   registerAction,
   type RegisteredComponent,
 } from '@builder.io/sdk-angular';
-import { getProps } from '@sdk/tests';
-import { firstValueFrom } from 'rxjs';
 import { customComponents } from './custom-components';
 
 interface BuilderProps {
@@ -60,47 +53,11 @@ export class CatchAllComponent {
   customComponents: RegisteredComponent[] = customComponents;
 
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private http = inject(HttpClient);
 
-  // Example usage of HttpClient and overriding fetch in fetchOneEntry
-  _httpClientFetch = async (url: string, options: RequestInit) => {
-    return firstValueFrom(
-      this.http.request<any>(options.method || 'GET', url, {
-        body: options.body,
-        headers: options.headers as any,
-        ...options,
-        observe: 'response',
-        responseType: 'json',
-      })
-    ).then((response: HttpResponse<any>) => {
-      return {
-        ok: response.status >= 200 && response.status < 300,
-        status: response.status,
-        json: () => Promise.resolve(response.body),
-      };
-    });
-  };
-
-  async ngOnInit() {
-    const urlPath = this.router.url.split('?')[0] || '';
-
-    const queryParams = this.route.snapshot.queryParams;
-    const searchParams = new URLSearchParams();
-    Object.entries(queryParams).forEach(([key, value]) => {
-      searchParams.append(key, value as string);
-    });
-
-    const builderProps = await getProps({
-      pathname: urlPath,
-      _processContentResult,
-      fetchOneEntry: (args) => {
-        return fetchOneEntry({
-          ...args,
-          fetch: this._httpClientFetch,
-        });
-      },
-    });
+  // Content is fetched by builderPropsResolver before this component is created, so the
+  // first client render already has it and matches the server markup.
+  ngOnInit() {
+    const builderProps = this.route.snapshot.data['builderProps'];
 
     if (!builderProps) {
       return;
