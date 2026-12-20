@@ -7,6 +7,8 @@ import { test } from '../helpers/index.js';
  * does not contain the same components, e.g. when the route component sets its content in an async
  * `ngOnInit`. The content must be ready on the first client render (route resolver or transfer state).
  *
+ * Runs on every Angular SSR e2e app (17, 19, 21), so angular-19 is covered by the same assertion.
+ *
  * Only runs when the app opted in with `provideBuilderHydration()` (`ng build --configuration production,hydration`).
  */
 test.describe('Angular hydration: late scripts keep the server DOM', () => {
