@@ -149,13 +149,21 @@ const ANGULAR_HYDRATION_PLUGIN = () => ({
     return this.hydratingVariants;
   }
 
-  // The inline scripts only ran for the server's entry, so another entry renders just its winner.
+  // The inline scripts only ran for the server's entry, so another entry, or a changed variation set, renders just its winner.
   // A new object for the same entry keeps the variants, as Content ignores it too.
   ngOnChanges(changes) {
     const change = changes.content;
     if (!this.hydratingVariants || !change || change.firstChange) return;
     const nextId = change.currentValue?.id;
-    if (!nextId || nextId === change.previousValue?.id) return;
+    const variationIds = (content) =>
+      getVariants(content).map((variant) => variant.testVariationId).join();
+    if (
+      !nextId ||
+      (nextId === change.previousValue?.id &&
+        variationIds(change.currentValue) ===
+          variationIds(change.previousValue))
+    )
+      return;
     this.hydratingVariants = false;
     this.shouldRenderVariants.set(false);
     const wrapper = this.host.querySelector(
