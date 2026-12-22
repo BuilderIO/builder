@@ -18,7 +18,7 @@ import type {
   BuilderLinkComponentProp,
 } from '../../../types/builder-props.js';
 import type { Dictionary } from '../../../types/typescript.js';
-import { filterAttrs } from '../../helpers.js';
+import { filterAttrs, splitOnClick } from '../../helpers.js';
 /**
  * This import is used by the Svelte SDK. Do not remove.
  */
@@ -355,6 +355,7 @@ export default function FormComponent(props: FormProps) {
       {...useTarget({
         vue: filterAttrs(props.attributes, 'v-on:', true),
         svelte: filterAttrs(props.attributes, 'on:', true),
+        angular: splitOnClick(props.attributes).rest,
         default: props.attributes,
       })}
     >

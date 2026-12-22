@@ -7,7 +7,7 @@ import {
 } from '@builder.io/mitosis';
 import ContentVariants from '../../components/content-variants/index.js';
 import type { BuilderContent } from '../../types/builder-content.js';
-import { filterAttrs } from '../helpers.js';
+import { filterAttrs, splitOnClick } from '../helpers.js';
 /**
  * This import is used by the Svelte SDK. Do not remove.
  */
@@ -123,6 +123,7 @@ export default function Symbol(props: SymbolProps) {
       {...useTarget({
         vue: filterAttrs(props.attributes, 'v-on:', true),
         svelte: filterAttrs(props.attributes, 'on:', true),
+        angular: splitOnClick(props.attributes).rest,
         default: props.attributes,
       })}
       className={state.className}

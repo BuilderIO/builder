@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from '../helpers/index.js';
+import { CLICK_BLOCK_NAMES } from '../specs/angular-click-blocks.js';
 
 /**
  * Angular only replays clicks from before hydration for listeners bound in a template. Blocks and Buttons
@@ -13,9 +14,8 @@ test.describe('Angular hydration: early click replay', () => {
     page,
     packageName,
   }) => {
-    // angular-17-ssr: Angular 17 has no event replay. angular-21-ssr: at the moment opt-in Content re-renders
-    // its whole DOM there (also without this change), so there is no server DOM left to replay on.
-    test.skip(packageName !== 'angular-19-ssr');
+    // angular-17-ssr: Angular 17 has no event replay.
+    test.skip(packageName === 'angular-17-ssr' || packageName === 'angular-17');
 
     const html = await (await page.request.get('/element-events')).text();
     test.skip(
@@ -47,5 +47,42 @@ test.describe('Angular hydration: early click replay', () => {
 
     await expect.poll(() => logs.filter(l => l === 'clicked box').length).toBe(1);
     await expect.poll(() => logs.filter(l => l === 'clicked button').length).toBe(1);
+  });
+  test('replays a click on each noWrap block exactly once', async ({ page, packageName }) => {
+    test.skip(packageName !== 'angular-19-ssr' && packageName !== 'angular-21-ssr');
+
+    const html = await (await page.request.get('/angular-click-blocks')).text();
+    test.skip(
+      /<content-component[^>]*ngskiphydration/i.test(html),
+      'the app did not opt in to hydration'
+    );
+
+    const logs: string[] = [];
+    page.on('console', msg => logs.push(msg.text()));
+
+    let releaseScripts!: () => void;
+    const scriptsReleased = new Promise<void>(resolve => (releaseScripts = resolve));
+    await page.route(/\.m?js(\?.*)?$/, async route => {
+      await scriptsReleased;
+      await route.continue();
+    });
+
+    await page.goto('/angular-click-blocks', { waitUntil: 'commit' });
+    for (const name of CLICK_BLOCK_NAMES) {
+      await page
+        .locator(`[builder-id="builder-click-${name}"]`)
+        .click({ position: { x: 2, y: 2 } });
+    }
+    expect(logs.filter(l => l.startsWith('clicked '))).toEqual([]);
+
+    releaseScripts();
+
+    for (const name of CLICK_BLOCK_NAMES) {
+      await expect.poll(() => logs.filter(l => l === `clicked ${name}`).length).toBe(1);
+    }
+    await page.waitForTimeout(500);
+    for (const name of CLICK_BLOCK_NAMES) {
+      expect(logs.filter(l => l === `clicked ${name}`)).toHaveLength(1);
+    }
   });
 });

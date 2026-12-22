@@ -1,9 +1,10 @@
 import type { Routes } from '@angular/router';
-import { CatchAllComponent } from './catch-all.component';
+import { CatchAllComponent, builderPropsResolver } from './catch-all.component';
 
 export const routes: Routes = [
   {
     path: '**',
     component: CatchAllComponent,
+    resolve: { builderProps: builderPropsResolver },
   },
 ];

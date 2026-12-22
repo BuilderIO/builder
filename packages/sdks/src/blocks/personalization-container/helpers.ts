@@ -159,7 +159,10 @@ export function getBlocksToRender({
  * tabs, slots or inlined symbols. A missed container leaves the inlined fns undefined at parse
  * time, so every variant renders at once.
  */
-const containsPersonalizationContainer = (value: object): boolean => {
+const containsPersonalizationContainer = (
+  value: object,
+  onlyWithVariants = false
+): boolean => {
   // Indexed and `for...in` loops: `Object.values(...).some(...)` allocates an array per object,
   // which dominated this walk on pages with large component options.
   if (Array.isArray(value)) {
@@ -168,7 +171,7 @@ const containsPersonalizationContainer = (value: object): boolean => {
       if (
         item &&
         typeof item === 'object' &&
-        containsPersonalizationContainer(item)
+        containsPersonalizationContainer(item, onlyWithVariants)
       ) {
         return true;
       }
@@ -176,9 +179,10 @@ const containsPersonalizationContainer = (value: object): boolean => {
     return false;
   }
 
+  const component = (value as BuilderBlock).component;
   if (
-    (value as BuilderBlock).component?.name ===
-    PERSONALIZATION_CONTAINER_COMPONENT_NAME
+    component?.name === PERSONALIZATION_CONTAINER_COMPONENT_NAME &&
+    (!onlyWithVariants || component.options?.variants?.length > 0)
   ) {
     return true;
   }
@@ -188,7 +192,7 @@ const containsPersonalizationContainer = (value: object): boolean => {
     if (
       item &&
       typeof item === 'object' &&
-      containsPersonalizationContainer(item)
+      containsPersonalizationContainer(item, onlyWithVariants)
     ) {
       return true;
     }
@@ -199,6 +203,13 @@ const containsPersonalizationContainer = (value: object): boolean => {
 export const hasPersonalizationContainer = (
   content: BuilderContent | null | undefined
 ) => !!content && containsPersonalizationContainer(content);
+
+/**
+ * A container without variants renders its default blocks, the same on the server and in the browser.
+ */
+export const hasPersonalizationVariants = (
+  content: BuilderContent | null | undefined
+) => !!content && containsPersonalizationContainer(content, true);
 
 export const getInitPersonalizationVariantsFnsScriptString = () => {
   return `

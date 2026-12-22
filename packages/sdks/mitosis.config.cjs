@@ -646,6 +646,42 @@ const ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN = () => ({
 });
 
 /**
+ * Angular only replays clicks from before hydration for listeners bound in a template, not `renderer.listen`.
+ * These blocks render their root element themselves, so bind `click` there (their `onClick` is split out of the
+ * spread attributes in the `.lite.tsx` files).
+ *
+ * @type {Plugin}
+ */
+const ANGULAR_TEMPLATE_CLICK_PLUGIN = () => ({
+  code: {
+    post: (code, json) => {
+      const CLICK = `(click)="attributes()?.onClick && attributes().onClick($event)"`;
+      const anchors = {
+        Symbol: '#elRef0',
+        ImgComponent: '#elRef0',
+        PersonalizationContainer: '#elRef0',
+        FormComponent: '#elRef0',
+        FormInputComponent: '#elRef0',
+        SelectComponent: '#elRef0',
+        Textarea: '#elRef0',
+        SubmitButton: '#elRef0',
+        FragmentComponent: '<span',
+      };
+      const anchor = anchors[json.name];
+      if (!anchor) return code;
+      const replaceWith = anchor === '<span' ? `<span ${CLICK}` : `${anchor} ${CLICK}`;
+      const updated = code.replace(anchor, replaceWith);
+      if (updated === code) {
+        throw new Error(
+          `ANGULAR_TEMPLATE_CLICK_PLUGIN: could not find ${anchor} in the generated Angular ${json.name}. Update the plugin to match the new output.`
+        );
+      }
+      return updated;
+    },
+  },
+});
+
+/**
  * @type {Plugin}
  */
 const QWIK_ONUPDATE_TO_USEVISIBLETASK = () => ({
@@ -795,6 +831,7 @@ module.exports = {
         ANGULAR_NO_WRAP_INTERACTIVE_ELEMENT_PLUGIN,
         ANGULAR_REMOVE_EMPTY_ATTRIBUTES_PLUGIN,
         ANGULAR_FLATTEN_BLOCK_WRAPPER_PLUGIN,
+        ANGULAR_TEMPLATE_CLICK_PLUGIN,
         ANGULAR_HYDRATION_PLUGIN,
       ],
     },
