@@ -20,6 +20,7 @@ const replaceOrThrow = (code, componentName, search, replacement) => {
 
 const HELPER_PATH = {
   ContentComponent: '../../helpers',
+  ContentVariants: '../../helpers',
   EnableEditor: '../../../helpers',
   BlocksWrapper: '../../helpers',
   ComponentRef: '../../../../helpers',
@@ -93,11 +94,78 @@ const ANGULAR_HYDRATION_PLUGIN = () => ({
         );
       };
 
+      const helpers = {
+        ContentComponent: [
+          'getChildrenMode',
+          'injectTwins',
+          'shouldSkipBuilderHydration',
+        ],
+        ContentVariants: [
+          'hasServerRenderedVariants',
+          'injectTwins',
+          'shouldSkipBuilderHydration',
+        ],
+      }[name] || ['getChildrenMode', 'injectTwins'];
       addImport(
-        `import { getChildrenMode, injectTwins${
-          name === 'ContentComponent' ? ', shouldSkipBuilderHydration' : ''
-        } } from "${helperPath}/builder-hydration";`
+        `import { ${helpers.join(', ')} } from "${helperPath}/builder-hydration";`
       );
+
+      if (name === 'ContentVariants') {
+        addImport(`import { ElementRef, inject } from "@angular/core";`);
+        addImport(`import { PlatformLocation } from "@angular/common";`);
+        addImport(`import DynamicDiv from "../dynamic-div";`);
+        // `getVariants` returns new objects on every call, which must not reach change detection.
+        code = replaceOrThrow(
+          code,
+          name,
+          'variant of getVariants(content())',
+          'variant of variants()'
+        );
+        code = replaceOrThrow(
+          code,
+          name,
+          /(checkShouldRenderVariants\(\{[^}]*\}\))/,
+          '$1 || this.hydrateVariants()'
+        );
+        addMembers(`  private twins = injectTwins();
+  private host: Element = inject(ElementRef).nativeElement;
+  private platformSearch = inject(PlatformLocation).search;
+  private hydratingVariants = false;
+
+  variants = computed(() => getVariants(this.content()));
+
+  // The browser has to render what the server did, or Angular hydrates the winner onto the default.
+  hydrateVariants() {
+    this.hydratingVariants =
+      !shouldSkipBuilderHydration({
+        optIn: !!this.twins,
+        content: this.content(),
+        // Symbol passes DynamicDiv, which is the default wrapper.
+        customWrapper: [this.contentWrapper(), this.blocksWrapper()].some(
+          (wrapper) => wrapper && wrapper !== DynamicDiv
+        ),
+        search: this.platformSearch,
+      }) && hasServerRenderedVariants(this.host);
+    return this.hydratingVariants;
+  }
+
+  // The inline scripts only ran for the server's entry, so another entry renders just its winner.
+  // A new object for the same entry keeps the variants, as Content ignores it too.
+  ngOnChanges(changes) {
+    const change = changes.content;
+    if (!this.hydratingVariants || !change || change.firstChange) return;
+    const nextId = change.currentValue?.id;
+    if (!nextId || nextId === change.previousValue?.id) return;
+    this.hydratingVariants = false;
+    this.shouldRenderVariants.set(false);
+    const wrapper = this.host.querySelector(
+      ':scope > content-component:last-of-type [builder-content-id]'
+    );
+    wrapper?.removeAttribute('hidden');
+    wrapper?.removeAttribute('aria-hidden');
+  }
+`);
+      }
 
       if (name === 'ContentComponent') {
         addImport(`import { inject } from "@angular/core";`);

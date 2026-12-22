@@ -61,3 +61,13 @@ export const shouldSkipBuilderHydration = (input: {
     /builder\.(preview|frameEditing)=/.test(input.search || '')
   );
 };
+
+/**
+ * Whether the server rendered A/B variants into this `builder-content` host and they are still
+ * there to be hydrated. Client-only renders find nothing and keep rendering just the winner.
+ */
+export const hasServerRenderedVariants = (host: Element): boolean =>
+  typeof window !== 'undefined' &&
+  !!host.querySelector?.(
+    ':scope > inlined-script > script[data-id="builderio-variants-visibility"]'
+  );
