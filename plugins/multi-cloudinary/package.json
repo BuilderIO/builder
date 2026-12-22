@@ -109,7 +109,7 @@
     "@material-ui/icons": "^3.0.2",
     "@types/react-helmet": "^5.0.14",
     "cross-env": "^6.0.3",
-    "react": "^16.11.0",
+    "react": "^19.3.1",
     "react-helmet": "^5.2.1"
   },
   "overrides": {

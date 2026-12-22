@@ -108,7 +108,7 @@
     "cross-env": "^6.0.3",
     "mobx-react": "^6.1.4",
     "mustache": "^4.0.0",
-    "react": "^16.11.0",
+    "react": "^19.3.1",
     "ses": "^0.6.4"
   },
   "overrides": {
