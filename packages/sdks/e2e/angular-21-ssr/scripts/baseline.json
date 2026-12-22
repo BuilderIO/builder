@@ -1,0 +1,45 @@
+{
+  "description": "Gate baselines for node scripts/measure-hydration.mjs --gate on the production,hydration build (4x CPU throttle).",
+  "gate": {
+    "source": "/columns and defer rows: #5013 opt-in numbers, raised to the median measured on this branch where #5013's was lower (TBT differs per measuring setup; load was not idle). reAdded 1 = the [innerHTML] text node, which Angular cannot hydrate.",
+    "columns": {
+      "tbt": 183,
+      "reAdded": 0
+    },
+    "defer": {
+      "none": {
+        "tbt": {
+          "div": 139,
+          "button": 121
+        },
+        "latency": {
+          "div": 63,
+          "button": 51
+        },
+        "reAdded": 1
+      },
+      "interaction": {
+        "tbt": {
+          "div": 72,
+          "button": 52
+        },
+        "latency": {
+          "div": 67,
+          "button": 46
+        },
+        "reAdded": 1
+      },
+      "viewport": {
+        "tbt": {
+          "div": 204,
+          "button": 71
+        },
+        "latency": {
+          "div": 66,
+          "button": 48
+        },
+        "reAdded": 1
+      }
+    }
+  }
+}

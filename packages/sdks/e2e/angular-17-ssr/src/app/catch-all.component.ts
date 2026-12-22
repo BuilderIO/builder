@@ -1,18 +1,10 @@
-// fails because type imports cannot be injected
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import {
   Content,
-  _processContentResult,
-  fetchOneEntry,
-  getBuilderSearchParams,
   registerAction,
   type RegisteredComponent,
 } from '@builder.io/sdk-angular';
-import { getProps } from '@sdk/tests';
-import { firstValueFrom } from 'rxjs';
 import { customComponents } from './custom-components';
 
 interface BuilderProps {
@@ -61,29 +53,10 @@ export class CatchAllComponent {
   customComponents: RegisteredComponent[] = customComponents;
 
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private http = inject(HttpClient);
 
-  // Example usage of HttpClient and overriding fetch in fetchOneEntry
-  _httpClientFetch = async (url: string, options: RequestInit) => {
-    return firstValueFrom(
-      this.http.request<any>(options.method || 'GET', url, {
-        body: options.body,
-        headers: options.headers as any,
-        ...options,
-        observe: 'response',
-        responseType: 'json',
-      })
-    ).then((response: HttpResponse<any>) => {
-      return {
-        ok: response.status >= 200 && response.status < 300,
-        status: response.status,
-        json: () => Promise.resolve(response.body),
-      };
-    });
-  };
-
-  async ngOnInit() {
+  // Content is fetched by builderPropsResolver before this component is created, so the
+  // first client render already has it and matches the server markup.
+  ngOnInit() {
     if (typeof window !== 'undefined') {
       registerAction({
         name: 'test-action',
@@ -103,46 +76,10 @@ export class CatchAllComponent {
       });
     }
 
-    const urlPath = this.router.url.split('?')[0] || '';
-    const queryParams = this.route.snapshot.queryParams;
-    const searchParams = new URLSearchParams();
-    Object.entries(queryParams).forEach(([key, value]) => {
-      searchParams.append(key, value as string);
-    });
-
-    const builderProps = await getProps({
-      pathname: urlPath,
-      _processContentResult,
-      options: getBuilderSearchParams(searchParams),
-      fetchOneEntry: (args) => {
-        return fetchOneEntry({
-          ...args,
-          fetch: this._httpClientFetch,
-        });
-      },
-    });
+    const builderProps = this.route.snapshot.data['builderProps'];
 
     if (!builderProps) {
       return;
-    }
-
-    if (typeof window !== 'undefined') {
-      registerAction({
-        name: 'test-action',
-        kind: 'function',
-        id: 'test-action-id',
-        inputs: [
-          {
-            name: 'actionName',
-            type: 'string',
-            required: true,
-            helperText: 'Action name',
-          },
-        ],
-        action: () => {
-          return `console.log("function call") `;
-        },
-      });
     }
 
     this.content = builderProps.content;
