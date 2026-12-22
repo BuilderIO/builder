@@ -403,7 +403,8 @@ export default class InlinedStyles {
       if (
         child.tagName === 'STYLE' &&
         child.getAttribute('data-id') === dataId &&
-        child.textContent === css
+        // The A/B script rewrites this one to un-hide the winner, so its text differs.
+        (dataId === 'builderio-variants' || child.textContent === css)
       ) {
         return child as HTMLStyleElement;
       }

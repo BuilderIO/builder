@@ -75,8 +75,10 @@ export default class DynamicDiv {
     this.setAttribute(el, 'builder-path', this.builderPath());
     this.setAttribute(el, 'builder-model', this.builderModel());
     this.setAttribute(el, 'builder-content-id', this.builderContentId());
-    this.setAttribute(el, 'hidden', this.hidden());
-    this.setAttribute(el, 'aria-hidden', this.ariaHidden());
+    if (this.ownsHidden()) {
+      this.setAttribute(el, 'hidden', this.hidden());
+      this.setAttribute(el, 'aria-hidden', this.ariaHidden());
+    }
   }
 
   ngOnChanges(changes) {
@@ -134,9 +136,16 @@ export default class DynamicDiv {
       this.setAttribute(el, 'builder-model', this.builderModel());
     if (changes.builderContentId)
       this.setAttribute(el, 'builder-content-id', this.builderContentId());
-    if (changes.hidden) this.setAttribute(el, 'hidden', this.hidden());
-    if (changes.ariaHidden)
+    if (changes.hidden && this.ownsHidden())
+      this.setAttribute(el, 'hidden', this.hidden());
+    if (changes.ariaHidden && this.ownsHidden())
       this.setAttribute(el, 'aria-hidden', this.ariaHidden());
+  }
+
+  // In the browser a Content wrapper is only `hidden` when hydrating A/B variants, where the
+  // server and the inline script already decided. Re-applying it would hide the winner.
+  private ownsHidden() {
+    return typeof window === 'undefined' || !this.builderContentId();
   }
 
   // `skipClick`: the template listens to `click` itself, so Angular can replay early clicks.
