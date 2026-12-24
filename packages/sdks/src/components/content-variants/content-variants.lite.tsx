@@ -80,7 +80,10 @@ export default function ContentVariants(props: VariantsProviderProps) {
     shouldEmitPersonalizationFns:
       TARGET !== 'reactNative' &&
       !props.isContentInlinedInParent &&
-      hasPersonalizationContainer(props.content),
+      (hasPersonalizationContainer(props.content) ||
+        getVariants(props.content).some((variant) =>
+          hasPersonalizationContainer(variant)
+        )),
     get updateCookieAndStylesScriptStr() {
       return getUpdateCookieAndStylesScript(
         getVariants(props.content).map((value) => ({
