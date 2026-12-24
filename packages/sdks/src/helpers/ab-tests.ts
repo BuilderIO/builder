@@ -113,6 +113,15 @@ const getAndSetVariantId = (args: BuilderContentWithVariations) => {
   return randomVariationId;
 };
 
+// Draft/preview API responses send variation blocks as a JSON `blocksString` (Gen1 parses it the same way).
+export const getVariationData = (
+  data: BuilderContentVariation['data']
+): BuilderContentVariation['data'] => {
+  if (typeof data?.blocksString !== 'string') return data;
+  const { blocksString, ...rest } = data;
+  return { ...rest, blocks: data.blocks || JSON.parse(blocksString) };
+};
+
 type TestFields = {
   data?: BuilderContentVariation['data'];
   testVariationId?: string;
@@ -138,7 +147,7 @@ const getTestFields = ({
     };
   } else {
     return {
-      data: variationValue.data,
+      data: getVariationData(variationValue.data),
       testVariationId: variationValue.id,
       testVariationName:
         variationValue.name || (variationValue.id === item.id ? 'Default' : ''),

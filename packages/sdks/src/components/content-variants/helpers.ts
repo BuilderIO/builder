@@ -1,5 +1,6 @@
 import { TARGET } from '../../constants/target.js';
 import { isBrowser } from '../../functions/is-browser.js';
+import { getVariationData } from '../../helpers/ab-tests.js';
 import type { Nullable } from '../../helpers/nullable.js';
 import type { BuilderContent } from '../../types/builder-content.js';
 import type { Target } from '../../types/targets.js';
@@ -32,6 +33,7 @@ export const SDKS_SUPPORTING_BUILDER_SCRIPTS = [
 export const getVariants = (content: Nullable<BuilderContent>) =>
   Object.values(content?.variations || {}).map((variant) => ({
     ...variant,
+    data: getVariationData(variant.data),
     testVariationId: variant.id,
     id: content?.id,
   }));

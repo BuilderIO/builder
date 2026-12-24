@@ -89,3 +89,33 @@ describe('A/B test variation selection', () => {
     expect(written).toHaveLength(0);
   });
 });
+
+describe('variation data from draft/preview responses', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('parses `blocksString` into `blocks` for the chosen variation', async () => {
+    stubBrowser({ cookie: 'builder.tests.content1=v1', search: '' });
+    const blocks = [{ '@type': '@builder.io/sdk:Element', id: 'b1' }];
+
+    const result = await handleABTesting({
+      item: {
+        ...item,
+        variations: {
+          v1: {
+            id: 'v1',
+            testRatio: 0.5,
+            data: {
+              title: 'variation 1',
+              blocksString: JSON.stringify(blocks),
+            },
+          },
+        },
+      },
+      canTrack: true,
+    });
+
+    expect(result.data).toEqual({ title: 'variation 1', blocks });
+  });
+});
