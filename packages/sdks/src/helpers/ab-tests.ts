@@ -46,7 +46,10 @@ const getVariationIdFromUrl = (
     getContentTestKey(item.id)
   );
   if (!variationId) return undefined;
-  if (variationId !== item.id && !item.variations[variationId]) {
+  if (
+    variationId !== item.id &&
+    !Object.prototype.hasOwnProperty.call(item.variations, variationId)
+  ) {
     return undefined;
   }
   setContentVariationCookie({ contentId: item.id, value: variationId }).catch(

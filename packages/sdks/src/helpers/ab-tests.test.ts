@@ -9,7 +9,13 @@ const item = {
   },
 };
 
-const stubBrowser = ({ cookie, search }: { cookie: string; search: string }) => {
+const stubBrowser = ({
+  cookie,
+  search,
+}: {
+  cookie: string;
+  search: string;
+}) => {
   const location = {
     search,
     protocol: 'https:',
@@ -68,5 +74,18 @@ describe('A/B test variation selection', () => {
     const result = await handleABTesting({ item, canTrack: true });
 
     expect(result.testVariationId).toBe('content1');
+  });
+
+  it('ignores inherited object keys in the URL', async () => {
+    const written = stubBrowser({
+      cookie: 'builder.tests.content1=content1',
+      search: '?builder.tests.content1=constructor',
+    });
+
+    const result = await handleABTesting({ item, canTrack: true });
+
+    expect(result.testVariationId).toBe('content1');
+    expect(result.data).toEqual({ title: 'default' });
+    expect(written).toHaveLength(0);
   });
 });
