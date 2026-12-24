@@ -1,4 +1,5 @@
 import { TARGET } from '../constants/target.js';
+import { isBrowser } from '../functions/is-browser.js';
 import { checkIsDefined } from '../helpers/nullable.js';
 import type {
   BuilderContent,
@@ -34,6 +35,26 @@ const setContentVariationCookie = ({
     expires,
     canTrack: true,
   });
+};
+
+// Matches Gen1's `setTestsFromUrl`: a `builder.tests.<id>` URL param overrides the stored variation.
+const getVariationIdFromUrl = (
+  item: BuilderContentWithVariations
+): string | undefined => {
+  if (!isBrowser()) return undefined;
+  const variationId = new URLSearchParams(window.location.search).get(
+    getContentTestKey(item.id)
+  );
+  if (!variationId) return undefined;
+  if (variationId !== item.id && !item.variations[variationId]) {
+    return undefined;
+  }
+  setContentVariationCookie({ contentId: item.id, value: variationId }).catch(
+    (err) => {
+      logger.error('could not store A/B test variation: ', err);
+    }
+  );
+  return variationId;
 };
 
 type BuilderContentWithVariations = Overwrite<
@@ -144,6 +165,7 @@ export const handleABTestingSync = ({
   }
 
   const testGroupId =
+    getVariationIdFromUrl(item) ||
     getContentVariationCookieSync({
       contentId: item.id,
     }) ||
@@ -171,12 +193,11 @@ export const handleABTesting = async ({
     return item;
   }
 
-  const cookieValue = await getContentVariationCookie({
-    contentId: item.id,
-  });
-
   const testGroupId =
-    cookieValue ||
+    getVariationIdFromUrl(item) ||
+    (await getContentVariationCookie({
+      contentId: item.id,
+    })) ||
     getAndSetVariantId({
       variations: item.variations,
       id: item.id,
