@@ -200,6 +200,27 @@ test.describe('A/B tests', () => {
         await expect(page.locator(SELECTOR, { hasText: TEXTS.VARIANT_2 })).toBeHidden();
       });
     }
+
+    test('URL variation overrides a conflicting cookie w/ SSR', async ({
+      page: _page,
+      baseURL,
+      packageName,
+      browser,
+    }) => {
+      const { page } = await initializeAbTest(
+        { page: _page, baseURL, packageName, browser },
+        { cookieName: COOKIE_NAME, cookieValue: CONTENT_ID }
+      );
+
+      await page.goto(`/ab-test?${COOKIE_NAME}=${VARIANT_ID}`, { waitUntil: 'networkidle' });
+
+      await expect(page.getByText(TEXTS.VARIANT_1).locator('visible=true')).toBeVisible();
+      await expect(page.locator(SELECTOR, { hasText: TEXTS.DEFAULT_CONTENT })).toBeHidden();
+      await expect(page.locator(SELECTOR, { hasText: TEXTS.VARIANT_2 })).toBeHidden();
+
+      const cookies = await page.context().cookies();
+      expect(cookies.find(c => c.name === COOKIE_NAME)?.value).toBe(VARIANT_ID);
+    });
   });
   test.describe('nested symbol', () => {
     const CONTENT_ID = 'd5580c8ba90443638ed240723abf67f0';
