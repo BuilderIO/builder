@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UPDATE_VARIANT_VISIBILITY_SCRIPT } from './inlined-fns.js';
+import {
+  UPDATE_COOKIES_AND_STYLES_SCRIPT,
+  UPDATE_VARIANT_VISIBILITY_SCRIPT,
+} from './inlined-fns.js';
 
 type FakeEl = {
   classes: string[];
@@ -108,5 +111,57 @@ describe('UPDATE_VARIANT_VISIBILITY_SCRIPT', () => {
     });
 
     expect(wrapper.attrs).toEqual({});
+  });
+});
+
+describe('UPDATE_COOKIES_AND_STYLES_SCRIPT', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const runCookiesScript = ({
+    cookie,
+    search,
+  }: {
+    cookie: string;
+    search: string;
+  }) => {
+    const styleEl = { innerHTML: '' };
+    const written: string[] = [];
+    vi.stubGlobal('location', { search });
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookie;
+      },
+      set cookie(value: string) {
+        written.push(value);
+      },
+      currentScript: { previousElementSibling: styleEl },
+    });
+    const fn = new Function(`return ${UPDATE_COOKIES_AND_STYLES_SCRIPT}`)();
+    fn('content1', [{ id: 'v1', testRatio: 0.5 }], false, false);
+    return { styleEl, written };
+  };
+
+  it('prefers the URL variation over a conflicting cookie', () => {
+    const { styleEl, written } = runCookiesScript({
+      cookie: 'builder.tests.content1=content1',
+      search: '?builder.tests.content1=v1',
+    });
+
+    expect(written[0]).toContain('builder.tests.content1=v1');
+    expect(styleEl.innerHTML).toContain('.variant-content1');
+    expect(styleEl.innerHTML).not.toContain('.variant-v1');
+  });
+
+  it('ignores an unknown URL variation and keeps the cookie variation', () => {
+    const { styleEl, written } = runCookiesScript({
+      cookie: 'builder.tests.content1=content1',
+      search: '?builder.tests.content1=unknown',
+    });
+
+    expect(written).toHaveLength(0);
+    expect(styleEl.innerHTML).toContain('.variant-v1');
+    expect(styleEl.innerHTML).not.toContain('.variant-content1');
   });
 });

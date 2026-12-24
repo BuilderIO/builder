@@ -46,8 +46,16 @@ function updateCookiesAndStyles(
       return null;
     }
     const cookieName = `builder.tests.${contentId}`;
-    const variantInCookie = getCookie(cookieName);
     const availableIDs = variants.map((vr) => vr.id).concat(contentId);
+    /**
+     * a `builder.tests.<id>` URL param overrides the cookie (matches Gen1)
+     */
+    const variantInUrl = new URLSearchParams(location.search).get(cookieName);
+    if (variantInUrl && availableIDs.includes(variantInUrl)) {
+      setCookie(cookieName, variantInUrl, 30);
+      return variantInUrl;
+    }
+    const variantInCookie = getCookie(cookieName);
     /**
      * cookie already exists
      */
