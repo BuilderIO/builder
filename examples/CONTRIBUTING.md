@@ -168,7 +168,7 @@ export default function MyPage({ builderJson }) {
   return (
     <>
       <MyHeader />
-      <RenderContent content={builderJson}>
+      <RenderContent content={builderJson} />
       <MyFooter />
     </>
   )
@@ -178,7 +178,7 @@ export default function MyPage({ builderJson }) {
 #### ❌ Avoid
 ```tsx
 export default function MyPage({ builderJson }) {
-  return <RenderContent content={builderJson}>
+  return <RenderContent content={builderJson} />
 }
 ```
 
