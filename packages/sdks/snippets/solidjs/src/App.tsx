@@ -8,35 +8,34 @@ import {
   isPreviewing,
   type BuilderContent,
 } from '@builder.io/sdk-solid';
-import { createEffect, createSignal } from 'solid-js';
+import type { RouteSectionProps } from '@solidjs/router';
+import { Errored, Loading, Show, createMemo } from 'solid-js';
 
 const BUILDER_API_KEY = 'ee9f13b4981e489a9a1209887695ef2b';
 
-function App() {
-  const [content, setContent] = createSignal<BuilderContent | null>(null);
-  const [canShowContent, setCanShowContent] = createSignal(false);
-
-  createEffect(() => {
+function App(props: RouteSectionProps) {
+  const content = createMemo<BuilderContent | null>(async () =>
     fetchOneEntry({
       model: 'page',
       apiKey: BUILDER_API_KEY,
       userAttributes: {
-        urlPath: window.location.pathname,
+        urlPath: props.location.pathname,
       },
-    }).then((data: any) => {
-      setContent(data);
-      setCanShowContent(data ? true : isPreviewing());
-    });
-  });
+    })
+  );
 
   return (
-    <>
-      {canShowContent() ? (
-        <Content content={content()} apiKey={BUILDER_API_KEY} model="page" />
-      ) : (
-        <div>Not found</div>
-      )}
-    </>
+    <Errored fallback={<div>Not found</div>}>
+      <Loading>
+        <Show
+          when={content() || isPreviewing()}
+          keyed
+          fallback={<div>Not found</div>}
+        >
+          <Content content={content()} apiKey={BUILDER_API_KEY} model="page" />
+        </Show>
+      </Loading>
+    </Errored>
   );
 }
 

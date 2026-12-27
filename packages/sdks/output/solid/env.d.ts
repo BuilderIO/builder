@@ -15,12 +15,12 @@ declare global {
   }
 }
 
-declare module 'solid-js' {
+declare module '@solidjs/web' {
   namespace JSX {
     interface IntrinsicAttributes {
       key?: any;
     }
-    interface HTMLAttributes {
+    interface HTMLAttributes<T> {
       key?: any;
     }
   }

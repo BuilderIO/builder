@@ -4,7 +4,7 @@ More info coming soon.
 
 ## Minimum supported version
 
-The [`peerDependencies`](./package.json) permit **Solid.js 1.6.0 through 1.x** (`^1.6.0`). This installation range does not establish an actively supported minimum; see the [framework version matrix](../../README.md#framework-version-guidance).
+The [`peerDependencies`](./package.json) permit **Solid 2.x** (`solid-js@^2.0.0` and `@solidjs/web@^2.0.0`). This installation range does not establish an actively supported minimum; see the [framework version matrix](../../README.md#supported-framework-versions).
 
 ## Mitosis
 

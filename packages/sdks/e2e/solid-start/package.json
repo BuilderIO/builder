@@ -2,33 +2,30 @@
   "name": "@e2e/solid-start",
   "private": true,
   "scripts": {
-    "dev": "solid-start dev",
-    "build": "solid-start build",
-    "serve": "solid-start start",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "node dist/server/node.js",
     "test": "SERVER_NAME=solid-start yarn g:nx test:e2e @sdk/tests"
   },
   "type": "module",
   "devDependencies": {
-    "@types/node": "^18.17.5",
-    "esbuild": "^0.14.54",
-    "postcss": "^8.4.28",
-    "solid-start-node": "^0.3.10",
-    "typescript": "^4.9.5",
-    "vite": "^4.5.11"
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vite": "^8.0.0"
   },
   "dependencies": {
     "@builder.io/sdk-solid": "workspace:*",
     "@sdk/tests": "workspace:*",
-    "@solidjs/meta": "^0.29.1",
-    "@solidjs/router": "^0.8.3",
-    "solid-js": "^1.8.5",
-    "solid-start": "^0.3.10"
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "^2.0.1",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
   },
   "nx": {
     "targets": {
       "build": {
         "outputs": [
-          "{projectRoot}/.solid",
           "{projectRoot}/dist"
         ]
       }

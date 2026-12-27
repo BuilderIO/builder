@@ -1,15 +1,8 @@
-import devtools from 'solid-devtools/vite';
+import solidPlugin from '@solidjs/vite-plugin';
 import { defineConfig } from 'vite';
-import solidPlugin from 'vite-plugin-solid';
 
 export default defineConfig({
-  plugins: [
-    devtools({
-      /* features options - all disabled by default */
-      autoname: true, // e.g. enable autoname
-    }),
-    solidPlugin(),
-  ],
+  plugins: [solidPlugin()],
   server: {
     port: 3000,
   },

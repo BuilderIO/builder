@@ -11,14 +11,14 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "solid-devtools": "^0.29.3",
-    "typescript": "^5.1.6",
-    "vite": "^3.1.4",
-    "vite-plugin-solid": "^2.3.9"
+    "@solidjs/vite-plugin": "^3.0.1",
+    "typescript": "^5.8.3",
+    "vite": "^8.0.0"
   },
   "dependencies": {
     "@builder.io/sdk-solid": "workspace:*",
     "@sdk/tests": "workspace:*",
-    "solid-js": "^1.5.7"
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
   }
 }

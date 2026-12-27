@@ -3,6 +3,7 @@ const seedrandom = require('seedrandom');
 const {
   ANGULAR_HYDRATION_PLUGIN,
 } = require('./mitosis-angular-hydration-plugin.cjs');
+const { SOLID_V2_PLUGIN } = require('./mitosis-solid-v2-plugin.cjs');
 const rng = seedrandom('vue-sdk-seed');
 
 /**
@@ -804,6 +805,7 @@ module.exports = {
       plugins: [
         INJECT_ENABLE_EDITOR_ON_EVENT_HOOKS_PLUGIN,
         REMOVE_SET_CONTEXT_PLUGIN_FOR_FORM,
+        SOLID_V2_PLUGIN,
       ],
     },
     vue: {
