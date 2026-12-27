@@ -1,7 +1,12 @@
 import { Content, _processContentResult } from '@builder.io/sdk-solid';
 import { getProps } from '@sdk/tests';
-import { Show, createResource } from 'solid-js';
-import { Title, useLocation, useRouteData } from 'solid-start';
+import { Title } from '@solidjs/meta';
+import {
+  createRouter,
+  defineRoutes,
+  type RouteSectionProps,
+} from '@solidjs/router';
+import { Errored, Loading, Show, createMemo } from 'solid-js';
 import BuilderBlockWithClassName from '~/components/BuilderBlockWithClassName';
 
 const builderBlockWithClassNameCustomComponent = {
@@ -45,27 +50,42 @@ const builderBlockWithClassNameCustomComponent = {
   ],
 };
 
-export function routeData() {
-  const location = useLocation();
-  const [props] = createResource(() => {
-    return getProps({ pathname: location.pathname, _processContentResult });
-  });
-
-  return { props };
-}
-
-export default function App() {
-  const { props } = useRouteData<typeof routeData>();
+function Page(routeProps: RouteSectionProps) {
+  const props = createMemo(async () =>
+    getProps({
+      pathname: routeProps.location.pathname,
+      _processContentResult,
+    })
+  );
 
   return (
     <main>
       <Title>Hello World</Title>
-      <Show when={props} fallback={<div>Content Not Found</div>}>
-        <Content
-          {...props()}
-          customComponents={[builderBlockWithClassNameCustomComponent]}
-        />
-      </Show>
+      <Errored fallback={<div>Content Not Found</div>}>
+        <Loading fallback={<div>Content Not Found</div>}>
+          <Show when={props()} keyed fallback={<div>Content Not Found</div>}>
+            {(resolved) => (
+              <Content
+                {...resolved}
+                customComponents={[builderBlockWithClassNameCustomComponent]}
+              />
+            )}
+          </Show>
+        </Loading>
+      </Errored>
     </main>
   );
+}
+
+const Router = createRouter({
+  routes: defineRoutes([
+    {
+      path: '/*page',
+      component: Page,
+    },
+  ]),
+});
+
+export default function App() {
+  return <Router />;
 }

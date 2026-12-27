@@ -1,20 +1,22 @@
-import { Router } from '@solidjs/router';
-import { render } from 'solid-js/web';
-
-const root = document.getElementById('root');
+import { createRouter, defineRoutes } from '@solidjs/router';
+import { render } from '@solidjs/web';
 
 import App from './App';
 import AnnouncementBar from './components/AnnouncementBar';
 
-const routes = [
-  {
-    path: '/announcements/:id',
-    component: AnnouncementBar,
-  },
-  {
-    path: '*',
-    component: App,
-  },
-];
+const root = document.getElementById('root');
 
-render(() => <Router explicitLinks>{routes}</Router>, root!);
+const Router = createRouter({
+  routes: defineRoutes([
+    {
+      path: '/announcements/:id',
+      component: AnnouncementBar,
+    },
+    {
+      path: '/*all',
+      component: App,
+    },
+  ]),
+});
+
+render(() => <Router />, root!);

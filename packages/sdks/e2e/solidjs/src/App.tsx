@@ -1,9 +1,7 @@
-import type { Component } from 'solid-js';
-import { createResource, Show } from 'solid-js';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 import { _processContentResult, Content } from '@builder.io/sdk-solid';
 import { getProps } from '@sdk/tests';
+import type { Component } from 'solid-js';
+import { createMemo, Errored, Loading, Show } from 'solid-js';
 import BuilderBlockWithClassName from './components/BuilderBlockWithClassName';
 
 const builderBlockWithClassNameCustomComponent = {
@@ -46,21 +44,21 @@ const builderBlockWithClassNameCustomComponent = {
 };
 
 const App: Component = () => {
-  const [props] = createResource(() => getProps({ _processContentResult }));
+  const props = createMemo(async () => getProps({ _processContentResult }));
 
   return (
-    <Show
-      when={!props.loading && !props.error}
-      fallback={<div>Content Not Found</div>}
-    >
-      {() => {
-        const propsForContent = props();
-        propsForContent.customComponents = [
-          builderBlockWithClassNameCustomComponent,
-        ];
-        return <Content {...propsForContent} />;
-      }}
-    </Show>
+    <Errored fallback={<div>Content Not Found</div>}>
+      <Loading fallback={<div>Content Not Found</div>}>
+        <Show when={props()} fallback={<div>Content Not Found</div>}>
+          {(resolved) => (
+            <Content
+              {...resolved()}
+              customComponents={[builderBlockWithClassNameCustomComponent]}
+            />
+          )}
+        </Show>
+      </Loading>
+    </Errored>
   );
 };
 

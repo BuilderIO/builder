@@ -4,10 +4,12 @@
     "esModuleInterop": true,
     "target": "ESNext",
     "module": "ESNext",
-    "moduleResolution": "node",
-    "jsxImportSource": "solid-js",
+    "moduleResolution": "bundler",
+    "jsxImportSource": "@solidjs/web",
     "jsx": "preserve",
     "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
     "baseUrl": "./",
     "paths": {
       "~/*": ["./src/*"]

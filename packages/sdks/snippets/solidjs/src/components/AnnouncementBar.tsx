@@ -9,33 +9,36 @@ import {
   isPreviewing,
   type BuilderContent,
 } from '@builder.io/sdk-solid';
-import { createEffect, createSignal } from 'solid-js';
+import type { RouteSectionProps } from '@solidjs/router';
+import { Errored, Loading, Show, createMemo } from 'solid-js';
 
 const BUILDER_API_KEY = 'ee9f13b4981e489a9a1209887695ef2b';
 const MODEL = 'announcement-bar';
 
-function AnnouncementBar() {
-  const [content, setContent] = createSignal<BuilderContent | null>(null);
-  const [canShowContent, setCanShowContent] = createSignal(false);
-
-  createEffect(() => {
+function AnnouncementBar(props: RouteSectionProps) {
+  const content = createMemo<BuilderContent | null>(async () =>
     fetchOneEntry({
       model: MODEL,
       apiKey: BUILDER_API_KEY,
       userAttributes: {
-        urlPath: window.location.pathname,
+        urlPath: props.location.pathname,
       },
-    }).then((data: any) => {
-      setContent(data);
-      setCanShowContent(data ? true : isPreviewing());
-    });
-  });
+    })
+  );
 
   return (
     <>
-      {canShowContent() && (
-        <Content content={content()} apiKey={BUILDER_API_KEY} model={MODEL} />
-      )}
+      <Errored fallback={null}>
+        <Loading>
+          <Show when={content() || isPreviewing()} keyed>
+            <Content
+              content={content()}
+              apiKey={BUILDER_API_KEY}
+              model={MODEL}
+            />
+          </Show>
+        </Loading>
+      </Errored>
 
       {/* Your content coming from your app (or also Builder) */}
       <div>The rest of your page goes here</div>

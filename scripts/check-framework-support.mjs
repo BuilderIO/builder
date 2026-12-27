@@ -18,7 +18,10 @@ const packages = new Map([
     ['packages/sdks/output/angular/package.json', ['@angular/core', '@angular/common']],
   ],
   ['@builder.io/sdk-svelte', ['packages/sdks/output/svelte/package.json', ['svelte']]],
-  ['@builder.io/sdk-solid', ['packages/sdks/output/solid/package.json', ['solid-js']]],
+  [
+    '@builder.io/sdk-solid',
+    ['packages/sdks/output/solid/package.json', ['solid-js', '@solidjs/web']],
+  ],
   ['@builder.io/sdk-qwik', ['packages/sdks/output/qwik/package.json', ['@builder.io/qwik']]],
   [
     '@builder.io/sdk-react-nextjs',
